@@ -1,0 +1,62 @@
+{
+  "runId": "2026-12-15T02-16-26-275Z",
+  "network": "Test SDF Network ; September 2015",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "cutoff": "2026-12-15T02:18:08.000Z",
+  "cutoffUnix": 1797301088,
+  "treasury": "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN",
+  "funding": {
+    "hash": "d9d52f3a4e9f34d9aa5e8cfef80daaac07491fd8143e7e0f9eb3381c1412474e",
+    "ledger": 6255471
+  },
+  "rows": [
+    {
+      "id": "A",
+      "label": "Recipient A",
+      "recipient": "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP",
+      "amount": "15",
+      "balanceId": "0000000043666e57e1e38e9472f2019d1902b65733067cd758c1acb3c860d41d23bf9ab6",
+      "amountStroops": "150000000",
+      "status": "paid",
+      "claim": {
+        "hash": "2d43ba4479641ebcefca1d30fd226851e7da194b4c9e33b2134f4b28a96fa620",
+        "ledger": 6255472,
+        "claimant": "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP"
+      }
+    },
+    {
+      "id": "B",
+      "label": "Recipient B",
+      "recipient": "GANVZOZZ3BIAVUFAVAKZITNG23NUJCTEJOYB4ZCWKM5LCK7GAFAJ5Q5C",
+      "amount": "10",
+      "balanceId": "000000008d0142d5b40a93e8a188bd2b1324d287479045ede5644b76acab1c534b2d95b0",
+      "amountStroops": "100000000",
+      "status": "recovered",
+      "claim": {
+        "hash": "6a97620e4f6f81ba275f66e505d33ac8a02fdc6d0aaa69a273aefb7f7d0ce4ba",
+        "ledger": 6255489,
+        "claimant": "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN"
+      }
+    }
+  ],
+  "totals": {
+    "fundedStroops": "250000000",
+    "paidStroops": "150000000",
+    "recoveredStroops": "100000000",
+    "outstandingStroops": "0",
+    "feesStroops": "600"
+  },
+  "totalsXlm": {
+    "funded": "25",
+    "paid": "15",
+    "recovered": "10",
+    "outstanding": "0",
+    "fees": "0.00006"
+  },
+  "reconciled": true,
+  "rejectedClaims": [],
+  "verification": {
+    "ok": true,
+    "problems": []
+  }
+}
