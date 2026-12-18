@@ -1,0 +1,4 @@
+label,recipient,amount,outcome
+Recipient A,demo,15,paid
+Recipient B,demo,10,recovered
+Judge row,demo,7,paid

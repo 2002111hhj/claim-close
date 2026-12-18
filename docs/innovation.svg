@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Claim Close: from a native timed claim to an evidence decision</title>
+  <desc id="desc">Two batches with identical arithmetic, 25 equals 15 plus 10. The batch whose Horizon evidence is bound to the receipt closes; the batch with missing evidence stays open and unverified.</desc>
+  <rect width="1200" height="630" fill="#f7f2e9"/>
+  <text x="56" y="72" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="44" font-weight="700" fill="#17252e">Timed claim &#8594; evidence decision</text>
+  <text x="56" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" fill="#52616b">Claim Close checks the books and the chain separately.</text>
+
+  <!-- Native primitive -->
+  <rect x="48" y="152" width="304" height="336" rx="16" fill="#fffdf8" stroke="#17252e" stroke-width="2.5"/>
+  <text x="76" y="206" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700" fill="#17252e">Native timed claim</text>
+  <text x="76" y="252" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" fill="#17252e">25 XLM funded once</text>
+  <rect x="76" y="272" width="248" height="26" rx="6" fill="#e7e0d2"/>
+  <rect x="76" y="272" width="149" height="26" rx="6" fill="#2456a6"/>
+  <rect x="225" y="272" width="99" height="26" fill="#d9a441"/>
+  <text x="76" y="342" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" fill="#2456a6">Recipient: 15</text>
+  <text x="76" y="374" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#52616b">claims before cutoff</text>
+  <text x="76" y="420" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" fill="#b45309">Treasury: 10</text>
+  <text x="76" y="452" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#52616b">recovers at / after cutoff</text>
+
+  <path d="M 360 320 L 396 320" stroke="#17252e" stroke-width="4" fill="none"/>
+  <path d="M 384 306 L 402 320 L 384 334" stroke="#17252e" stroke-width="4" fill="none"/>
+
+  <!-- Claim Close verification -->
+  <rect x="410" y="152" width="304" height="336" rx="16" fill="#fffdf8" stroke="#2456a6" stroke-width="2.5"/>
+  <text x="438" y="206" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700" fill="#17252e">Claim Close verify</text>
+  <text x="438" y="254" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#0f766e">Books: 25 = 15 + 10</text>
+  <text x="438" y="294" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#2456a6">Evidence: Horizon ops</text>
+  <text x="438" y="336" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#17252e">balance IDs + claimants</text>
+  <text x="438" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#17252e">asset + amount</text>
+  <text x="438" y="404" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#17252e">predicate + ledger time</text>
+  <text x="438" y="452" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23" fill="#52616b">Missing = Unverified</text>
+
+  <path d="M 722 272 L 758 240" stroke="#0f766e" stroke-width="4" fill="none"/>
+  <path d="M 742 232 L 762 236 L 752 254" stroke="#0f766e" stroke-width="4" fill="none"/>
+  <path d="M 722 368 L 758 400" stroke="#b45309" stroke-width="4" fill="none"/>
+  <path d="M 752 386 L 762 404 L 742 408" stroke="#b45309" stroke-width="4" fill="none"/>
+
+  <!-- Batch A: verifiable, closes -->
+  <rect x="770" y="152" width="382" height="156" rx="16" fill="#fffdf8" stroke="#0f766e" stroke-width="3"/>
+  <text x="798" y="202" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700" fill="#0f766e">Batch A &#8212; VERIFIED</text>
+  <text x="798" y="244" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" fill="#17252e">25 = 15 + 10 &#183; 0 open</text>
+  <text x="798" y="286" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#0f766e">Evidence bound &#8594; CLOSE</text>
+
+  <!-- Batch B: balanced but unverified, stays open -->
+  <rect x="770" y="332" width="382" height="156" rx="16" fill="#fffdf8" stroke="#b45309" stroke-width="3"/>
+  <text x="798" y="382" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="29" font-weight="700" fill="#b45309">Batch B &#8212; UNVERIFIED</text>
+  <text x="798" y="424" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" fill="#17252e">25 = 15 + 10 &#183; 0 open</text>
+  <text x="798" y="466" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#b45309">Evidence missing &#8594; HOLD</text>
+
+  <text x="56" y="552" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#17252e">Same arithmetic. Different evidence. Only one batch closes.</text>
+  <text x="56" y="592" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" fill="#52616b">Stellar testnet reference run &#183; fees reported separately</text>
+  <text x="1096" y="592" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="600" fill="#52616b">AZU</text>
+</svg>

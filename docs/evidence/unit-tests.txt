@@ -1,43 +1,50 @@
-# Claim Close unit tests
-# date: 2026-12-18T19:06:27Z  node: v24.22.1  command: npm test
-# Run against this source tree; re-run npm test to reproduce.
 
+> claim-close@0.1.0 test
+> node --test test/receipt.test.mjs test/view-model.test.mjs test/demo.test.mjs test/evidence.test.mjs test/export.test.mjs test/csv.test.mjs
 
-✔ demo server serves the operator view and refuses traversal (728.650334ms)
-✔ full matching evidence verifies (16.809987ms)
-✔ REGRESSION: books balance but claim op balance_id differs -> mismatch (0.856225ms)
-✔ claim operation claimant is an attacker -> mismatch (0.665479ms)
-✔ funding operation amount wrong -> mismatch (6.250795ms)
-✔ paid claim created_at after cutoff -> mismatch (0.854483ms)
-✔ recovered claim created_at before cutoff -> mismatch (68.270016ms)
-✔ fetched claim entry null -> unverified (2.212732ms)
-✔ wrong network passphrase -> mismatch (3.278653ms)
-✔ funding claimant predicate abs_before_epoch wrong -> mismatch (3.724472ms)
-✔ row status claimable -> unverified (0.611138ms)
-✔ fetchEvidence with stub fetch serving fixture JSON -> verified (7.219348ms)
-✔ fetchEvidence with 404 for claim tx -> unverified (9.858511ms)
-✔ parseHorizonAmount handles decimals and rejects bad input (70.714556ms)
-✔ receipt without funding stays unverified even with matching claims (0.468303ms)
-✔ missing network passphrase stays unverified, never verified (0.235463ms)
-✔ full closeout reconciles 25 = 15 paid + 10 recovered, fees separate (11.607447ms)
-✔ mismatched claimant does not mark a row paid (0.738869ms)
-✔ unknown balanceId and duplicate claims are rejected (0.398248ms)
-✔ without funding rows are unverified and funded is zero (0.275283ms)
-✔ reference receipt reconciles in the operator view model (7.545859ms)
-✔ tampering with a row amount breaks reconciliation (0.692119ms)
-✔ inflating a row amount breaks reconciliation the other way (0.296785ms)
-✔ flipping paid to recovered fails on claimant, not just totals (3.619414ms)
-✔ flipping recovered to paid fails on claimant (5.930193ms)
-✔ claimable or unverified rows leave the batch open (0.429604ms)
-✔ invalid amounts are rejected, never silently zeroed (0.359259ms)
-✔ amount parsing is exact at stroop precision (0.19993ms)
-✔ embedded page data matches the evidence receipt (186.173067ms)
-✔ page separates books balance from testnet evidence, fee labelled with setup (33.531151ms)
-ℹ tests 30
+✔ sample CSV has a judge-editable third row (29.702584ms)
+✔ CSV accepts quoted labels and external recovered rows (5.889728ms)
+✔ CSV rejects bad header, duplicates, amounts, outcomes and row overflow (1.998382ms)
+✔ CSV paid row cannot pretend replay can sign for an external address (0.424195ms)
+✔ demo server serves the operator view and refuses traversal (387.168694ms)
+✔ full matching evidence verifies (6.881984ms)
+✔ REGRESSION: books balance but claim op balance_id differs -> mismatch (0.521882ms)
+✔ claim operation claimant is an attacker -> mismatch (0.344967ms)
+✔ funding operation amount wrong -> mismatch (0.293019ms)
+✔ paid claim created_at after cutoff -> mismatch (0.787349ms)
+✔ recovered claim created_at before cutoff -> mismatch (0.317205ms)
+✔ fetched claim entry null -> unverified (2.710509ms)
+✔ wrong network passphrase -> mismatch (0.939126ms)
+✔ funding claimant predicate abs_before_epoch wrong -> mismatch (0.326419ms)
+✔ row status claimable -> unverified (0.423614ms)
+✔ fetchEvidence with stub fetch serving fixture JSON -> verified (4.18694ms)
+✔ fetchEvidence with 404 for claim tx -> unverified (4.291185ms)
+✔ parseHorizonAmount handles decimals and rejects bad input (0.253459ms)
+✔ receipt without funding stays unverified even with matching claims (0.234401ms)
+✔ missing network passphrase stays unverified, never verified (0.190996ms)
+✔ export envelope carries schema, cutoff, rows, totals and operation refs (2.45096ms)
+✔ second person can verify books from the export alone (1.602169ms)
+✔ verdict names the blocking row for mismatch and missing evidence (0.709272ms)
+✔ open row blocks closing even when arithmetic is presented as balanced (3.465269ms)
+✔ full closeout reconciles 25 = 15 paid + 10 recovered, fees separate (80.478332ms)
+✔ mismatched claimant does not mark a row paid (0.52118ms)
+✔ unknown balanceId and duplicate claims are rejected (0.243865ms)
+✔ without funding rows are unverified and funded is zero (0.197365ms)
+✔ reference receipt reconciles in the operator view model (13.120756ms)
+✔ tampering with a row amount breaks reconciliation (0.864114ms)
+✔ inflating a row amount breaks reconciliation the other way (0.433519ms)
+✔ flipping paid to recovered fails on claimant, not just totals (0.414941ms)
+✔ flipping recovered to paid fails on claimant (0.363253ms)
+✔ claimable or unverified rows leave the batch open (60.653167ms)
+✔ invalid amounts are rejected, never silently zeroed (0.977364ms)
+✔ amount parsing is exact at stroop precision (0.286819ms)
+✔ embedded page data matches the evidence receipt (191.921307ms)
+✔ page separates books balance from testnet evidence, fee labelled with setup (4.510173ms)
+ℹ tests 38
 ℹ suites 0
-ℹ pass 30
+ℹ pass 38
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6697.868527
+ℹ duration_ms 6100.444686

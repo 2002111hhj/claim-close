@@ -1,0 +1,86 @@
+{
+  "runId": "2026-12-18T20-41-06-998Z",
+  "network": "Test SDF Network ; September 2015",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "cutoff": "2026-12-18T20:42:00.000Z",
+  "cutoffUnix": 1797626520,
+  "treasury": "GBZIYDE4CKPJQ35VYCUJQSUVEVRJIE3DMYISV6OZQO72VRG2W34KHXYM",
+  "funding": {
+    "hash": "841af4154b7e5cde4d8e6ae9f9c61f92ec3f4488b50d187c730364160fed76b3",
+    "ledger": 6320565
+  },
+  "rows": [
+    {
+      "id": "A",
+      "label": "Recipient A",
+      "recipient": "GAI2ZVEIUODL23IPF3EZRGKW5ASNZP3WXN77YNPOVGWYUIC7JKEO6GM3",
+      "amount": "15",
+      "outcome": "paid",
+      "balanceId": "0000000086bffada10520bbc94927236a741e3188332ec07b3d9770beab958fd143d069f",
+      "amountStroops": "150000000",
+      "status": "paid",
+      "claim": {
+        "hash": "e2069cb019c1404c88487d1eaa9c7d403168ac483f7763a4cf90fe194e0699e1",
+        "ledger": 6320566,
+        "claimant": "GAI2ZVEIUODL23IPF3EZRGKW5ASNZP3WXN77YNPOVGWYUIC7JKEO6GM3"
+      }
+    },
+    {
+      "id": "B",
+      "label": "Recipient B",
+      "recipient": "GAU76I5KVKF6YBTP4OOZDFRFWHOQSFA6I5YORVNS4CDMDU5KH67MEF7O",
+      "amount": "10",
+      "outcome": "recovered",
+      "balanceId": "00000000c9408efce507b706e35cefa4ec80dce81a810ea5d0dfb0c77d6e02aa397e015e",
+      "amountStroops": "100000000",
+      "status": "recovered",
+      "claim": {
+        "hash": "f03ecb524d65cc3e4e0d2950b1521627d10cf26aee753544c21319c67e62c6a0",
+        "ledger": 6320574,
+        "claimant": "GBZIYDE4CKPJQ35VYCUJQSUVEVRJIE3DMYISV6OZQO72VRG2W34KHXYM"
+      }
+    },
+    {
+      "id": "C",
+      "label": "Judge row",
+      "recipient": "GA2UDK5ESJKZZ76UMKIHPADVALG6ODDRIFR2LQB7KOTWQEAX7DZHHDN6",
+      "amount": "7",
+      "outcome": "paid",
+      "balanceId": "00000000616efaeaad9108a39e16ee07fcaae948f7f6242b8ca2f13c1c28bff3c3b41c8f",
+      "amountStroops": "70000000",
+      "status": "paid",
+      "claim": {
+        "hash": "e811870b418eac40ce1dd7af87ded5267e1fcdbef2fe7a474dcace44e9c92c86",
+        "ledger": 6320567,
+        "claimant": "GA2UDK5ESJKZZ76UMKIHPADVALG6ODDRIFR2LQB7KOTWQEAX7DZHHDN6"
+      }
+    }
+  ],
+  "totals": {
+    "fundedStroops": "320000000",
+    "paidStroops": "220000000",
+    "recoveredStroops": "100000000",
+    "outstandingStroops": "0",
+    "feesStroops": "900"
+  },
+  "totalsXlm": {
+    "funded": "32",
+    "paid": "22",
+    "recovered": "10",
+    "outstanding": "0",
+    "fees": "0.00009"
+  },
+  "booksBalance": true,
+  "reconciled": true,
+  "evidence": {
+    "status": "verified",
+    "problems": [],
+    "checkedAt": "2026-12-18T20:42:05.996Z"
+  },
+  "feesNote": "calculated demo fee, including setup (BASE_FEE x operations, incl. account creation); reported separately from principal",
+  "rejectedClaims": [],
+  "verification": {
+    "ok": true,
+    "problems": []
+  }
+}

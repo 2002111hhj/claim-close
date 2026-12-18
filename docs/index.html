@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Close — where did the 25 XLM go?</title>
+<meta name="description" content="Claim Close closes a Stellar payout round: 25 XLM funded, 15 paid, 10 recovered, 0 open — books balance and testnet evidence checked separately.">
+<style>
+:root {
+  --canvas: #FAF7F2;
+  --ink: #1C1917;
+  --muted: #6B6259;
+  --hairline: #E7E0D4;
+  --surface: #FFFFFF;
+  --teal: #0F766E;
+  --blue: #2563EB;
+  --amber: #B45309;
+  --red: #B91C1C;
+  --warm: #F3EFE6;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+header.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--hairline);
+  flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-size: 16px;
+}
+.brand::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chip::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.chip-ok::before { background: var(--teal); }
+.chip-warn::before { background: var(--amber); }
+.chip-bad::before { background: var(--red); }
+
+main { padding: 36px 0 64px; }
+
+h1.hero {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+.subhead { font-size: 17px; color: var(--muted); margin: 0 0 36px; max-width: 62ch; }
+
+.grid > * { min-width: 0; }
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+.stack { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+
+.flow-box { padding: 4px 0; }
+.flow-num {
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.flow-label { font-size: 15px; color: var(--muted); margin-top: 8px; }
+
+.splitbar {
+  display: flex;
+  height: 88px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.seg {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  padding: 16px 20px;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  transition: filter 120ms ease;
+}
+.seg b {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seg span { font-size: 14px; opacity: 0.85; }
+.seg-paid { background: var(--teal); }
+.seg-rec { background: var(--blue); }
+.seg:hover { filter: brightness(1.06); }
+.seg.active { outline: 3px solid rgba(255,255,255,0.85); outline-offset: -3px; }
+
+.open-line { font-size: 16px; margin: 0; }
+.open-line b { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.fee-note { font-size: 14px; color: var(--muted); margin: 0; }
+
+.timeline {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 24px;
+}
+.timeline h2, .check-panel h2 {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+.tl-events { display: flex; flex-direction: column; }
+
+.payout-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4px;
+  border-top: 1px solid var(--hairline);
+  position: relative;
+}
+.payout-row:first-child { border-top: 0; }
+.payout-row.highlight {
+  background: var(--warm);
+  border-radius: 10px;
+  padding-left: 16px;
+  padding-right: 12px;
+}
+.payout-row.highlight::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+.row-main { flex: 1 1 auto; min-width: 0; }
+.row-title { font-size: 15px; font-weight: 500; }
+.row-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.row-amt {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.tag-paid { background: rgba(15, 118, 110, 0.1); color: var(--teal); }
+.tag-rec { background: rgba(37, 99, 235, 0.1); color: var(--blue); }
+
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 14px 22px;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.2;
+  transition: filter 120ms ease, background 120ms ease;
+}
+.btn-primary { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--hairline); }
+.btn-secondary:hover { background: var(--canvas); }
+
+.verdict {
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 8px;
+}
+.v-ok { color: var(--teal); }
+.v-warn { color: var(--amber); }
+.v-bad { color: var(--red); }
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.check-panel {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--surface);
+  min-width: 0;
+}
+.proof-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.proof-row:first-of-type { border-top: 0; padding-top: 0; }
+.proof-row .k { color: var(--muted); }
+.proof-row .v { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; text-align: right; }
+
+details {
+  border-top: 1px solid var(--hairline);
+  padding: 14px 0;
+}
+details:last-child { border-bottom: 1px solid var(--hairline); }
+summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "+";
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+details[open] summary::after { content: "–"; }
+details > :not(summary) { margin-top: 12px; font-size: 14px; color: var(--muted); }
+
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+hr.rule { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
+.fineprint { font-size: 13px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 18px; }
+  .grid { grid-template-columns: 1fr; gap: 28px; }
+  .flow-num { font-size: 34px; }
+  .seg b { font-size: 22px; }
+  .splitbar { height: 76px; }
+  .checks { grid-template-columns: 1fr; }
+  h1.hero { font-size: 30px; }
+  .verdict { font-size: 28px; }
+  main { padding: 32px 0 56px; }
+  .row-amt { font-size: 22px; }
+  .payout-row { gap: 10px; padding: 16px 2px; }
+  .payout-row.highlight { padding-left: 12px; }
+  .timeline { padding: 18px; }
+  .check-panel { padding: 16px; }
+}
+
+/* page-specific additions (lulu integration) */
+.brand .dim { color: var(--muted); font-weight: 500; }
+.hero-row { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+.verdict-sub { font-size:16px; color:var(--muted); margin:0 0 28px; max-width:64ch; }
+.flow-head { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+.flow-head .flow-label { margin-top:0; font-size:16px; }
+.split-wrap { margin: 6px 0 14px; }
+.flow-foot { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:baseline; }
+.tl-note { font-size:14px; color:var(--muted); margin:12px 0 0; }
+.tl-svg { width:100%; height:auto; display:block; }
+.rows-head { display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin:34px 0 4px; flex-wrap:wrap; }
+.rows-head h2 { font-size:20px; font-weight:650; margin:0; letter-spacing:-0.01em; }
+.banner { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+  border:1px solid #E8C87E; background:#FBF3DF; border-radius:12px; padding:12px 16px; margin:0 0 24px; font-size:15px; }
+.banner.bad { border-color:#E5A3A3; background:#FBEAEA; }
+.banner button { padding:8px 14px; font-size:14px; }
+.check-big { font-size:26px; font-weight:650; letter-spacing:-0.01em; margin:0 0 6px; font-variant-numeric:tabular-nums; }
+.check-panel p { margin:0; font-size:15px; color:var(--muted); }
+.check-panel .state { font-weight:650; }
+.state-ok{color:var(--teal)} .state-warn{color:var(--amber)} .state-bad{color:var(--red)}
+.proof { border:1px solid var(--hairline); background:var(--surface); border-radius:16px; padding:20px 22px; margin-top:16px; }
+.proof.bad { border-color:var(--red); background:#FDF3F3; box-shadow:0 0 0 1px var(--red); }
+.proof.altered { border-color:#D9A441; background:#FBF3DF; box-shadow:0 0 0 1px #D9A441; }
+.tag-altered { background:#F3DFB2; color:#8A5A00; }
+.proof-top { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.proof-top .row-amt { margin-left:auto; }
+.path { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:14px 0 4px; font-size:14px; color:var(--muted); }
+.path .step { background:var(--canvas); border:1px solid var(--hairline); border-radius:999px; padding:3px 11px; color:var(--ink); }
+.path .arr { color:var(--muted); }
+.proof-meta { font-size:14px; color:var(--muted); margin-top:8px; display:flex; gap:18px; flex-wrap:wrap; }
+.mismatch-line { color:var(--red); font-weight:650; font-size:16px; margin-top:10px; font-variant-numeric:tabular-nums; }
+details { border-top:1px solid var(--hairline); margin-top:14px; padding:12px 0 2px; }
+details .kv { display:grid; grid-template-columns:150px 1fr; gap:6px 16px; font-size:14px; }
+details .kv dt { color:var(--muted); } details .kv dd { margin:0; overflow-wrap:anywhere; }
+footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+.seg:focus-visible { outline:3px solid var(--ink); outline-offset:-3px; }
+@media (max-width:720px){ details .kv{grid-template-columns:1fr;} .proof{padding:16px;} .check-big{font-size:22px;}
+  .flow-head{flex-direction:column;gap:6px;} .flow-label{font-size:15px;}
+  .seg{padding:12px 14px;} .seg b{font-size:20px;white-space:normal;line-height:1.15;} .seg span{white-space:normal;line-height:1.35;}
+  .splitbar{height:auto;min-height:84px;} .chips{width:100%;}
+  .hero-row{flex-direction:column;align-items:flex-start;} .btn-row .btn-primary,.btn-row .btn-secondary{flex:1 1 auto;}
+  .proof-top .row-amt{margin-left:0;} }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <span class="brand">Claim Close <span class="dim">· Stellar Testnet · Historical run</span></span>
+  <span class="chips">
+    <span class="chip chip-ok" id="chip-books">Books balance</span>
+    <span class="chip chip-warn" id="chip-evidence">Testnet evidence: Unverified</span>
+  </span>
+</header>
+
+<main>
+<!-- ============ CONSOLE ============ -->
+<section id="view-console" aria-label="Console">
+  <div class="banner" id="banner-console" hidden>
+    <span><strong>Altered example loaded.</strong> Recipient A reads 14 XLM instead of 15. The original receipt is untouched.</span>
+    <button type="button" class="btn-secondary" data-restore>Restore original</button>
+  </div>
+  <h1 class="hero">Where did the 25 XLM go?</h1>
+  <p class="subhead">One payout round, funded as claimable balances on Stellar testnet. Every stroop is either paid, recovered, or still open — here is the whole picture.</p>
+
+  <div class="grid">
+    <div class="flow-box">
+      <div class="flow-head">
+        <span class="flow-num">25 XLM</span>
+        <span class="flow-label">funded into claimable balances<br>ledger 6,255,471 · treasury-funded</span>
+      </div>
+      <div class="split-wrap">
+        <div class="splitbar" role="group" aria-label="How the 25 XLM split">
+          <button type="button" class="seg seg-paid" id="seg-a" style="flex:60 1 0" aria-label="15 XLM paid to Recipient A, 60 percent. Highlight payout row A.">
+            <b id="seg-a-amt">15 XLM paid</b><span id="seg-a-sub">Recipient A · claimed before cutoff · 60%</span>
+          </button>
+          <button type="button" class="seg seg-rec" id="seg-b" style="flex:40 1 0" aria-label="10 XLM recovered by the treasury, 40 percent. Highlight payout row B.">
+            <b id="seg-b-amt">10 XLM recovered</b><span id="seg-b-sub">Treasury · after cutoff · 40%</span>
+          </button>
+        </div>
+      </div>
+      <div class="flow-foot">
+        <p class="open-line"><b id="open-amt">0 XLM</b> open — nothing left claimable</p>
+        <p class="fee-note">600 stroops network fee sits outside this flow:<br>calculated demo fee, including setup, paid by submitters.</p>
+      </div>
+    </div>
+
+    <div class="timeline" aria-label="Claim window timeline">
+      <h2>Claim window</h2>
+      <svg class="tl-svg" viewBox="0 0 360 200" role="img" aria-label="Timeline: funded, then Recipient A claimed before the cutoff line; after the cutoff the treasury recovered the unclaimed 10 XLM.">
+        <line x1="24" y1="98" x2="336" y2="98" stroke="#D8CFBE" stroke-width="2"/>
+        <line x1="208" y1="18" x2="208" y2="178" stroke="#B45309" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="208" y="14" text-anchor="middle" font-size="14" font-weight="650" fill="#B45309">Cutoff</text>
+        <text x="208" y="192" text-anchor="middle" font-size="12.5" fill="#6B6259">15 Dec 2026 · 02:18 UTC</text>
+        <circle cx="54" cy="98" r="7" fill="#1C1917"/>
+        <text x="54" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#1C1917">Funded</text>
+        <text x="54" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">25 XLM</text>
+        <text x="54" y="143" text-anchor="middle" font-size="12.5" fill="#6B6259">6,255,471</text>
+        <circle cx="122" cy="98" r="7" fill="#0F766E"/>
+        <text x="122" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#0F766E">Claimed</text>
+        <text x="122" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">A · 15 XLM</text>
+        <text x="122" y="141" text-anchor="middle" font-size="12.5" fill="#6B6259">before cutoff</text>
+        <circle cx="310" cy="98" r="7" fill="#2563EB"/>
+        <text x="310" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#2563EB">Recovered</text>
+        <text x="310" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">B · 10 XLM</text>
+        <text x="310" y="141" text-anchor="middle" font-size="12.5" fill="#6B6259">ledger 6,255,489</text>
+      </svg>
+      <p class="tl-note">Historical run, shown as it happened. After the cutoff the unclaimed balance became <strong>eligible</strong> for treasury recovery — recovery is a signed claim, <strong>not automatic</strong>.</p>
+    </div>
+  </div>
+
+  <div class="rows-head">
+    <h2>The two payouts</h2>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" data-goto="receipt">Open receipt</button>
+      <button type="button" class="btn-secondary" id="btn-altered">Load altered example</button>
+    </div>
+  </div>
+  <div id="console-rows"></div>
+  <p class="fineprint" style="margin-top:18px">Tap a coloured segment above to find its payout row. Amounts are principal only; the fee never comes out of the 25 XLM.</p>
+</section>
+
+<!-- ============ RECEIPT ============ -->
+<section id="view-receipt" aria-label="Receipt" hidden>
+  <div class="banner" id="banner-receipt" hidden>
+    <span><strong>Altered example.</strong> Recipient A reads 14 XLM. Verify against Stellar to see the network disagree. The original receipt is untouched.</span>
+    <button type="button" class="btn-secondary" data-restore>Restore original</button>
+  </div>
+  <div class="hero-row">
+    <div>
+      <h1 class="hero" style="margin-bottom:6px">Can I close this round?</h1>
+      <p class="verdict v-warn" id="verdict" aria-live="polite">Not yet — evidence unverified</p>
+    </div>
+    <button type="button" class="btn-primary" id="btn-verify">Verify against Stellar</button>
+  </div>
+  <p class="verdict-sub" id="verdict-sub">The receipt's own arithmetic closes, but nobody has checked it against the network yet. Closing needs both checks green and nothing open.</p>
+
+  <div class="checks">
+    <div class="check-panel" id="panel-books">
+      <h2>Books balance</h2>
+      <p class="check-big" id="books-big">15 + 10 = 25 XLM</p>
+      <p><span class="state state-ok" id="books-state">Balanced.</span> <span id="books-detail">Paid plus recovered equals funded, 0 XLM open. This is arithmetic on the receipt — not on-chain proof.</span></p>
+    </div>
+    <div class="check-panel" id="panel-evidence">
+      <h2>Testnet evidence</h2>
+      <p class="check-big" id="evidence-big">Unverified</p>
+      <p><span class="state state-warn" id="evidence-state">Not checked yet.</span> <span id="evidence-detail">Verify fetches the funding and claim operations from Horizon and binds them to this receipt: network, balance IDs, claimants, amounts, ledger times against the cutoff. If Horizon is unreachable the state stays Unverified — never guessed.</span></p>
+    </div>
+  </div>
+
+  <div id="proof-rows"></div>
+
+  <div class="btn-row" style="margin-top:28px">
+    <button type="button" class="btn-primary" id="btn-download">Download receipt (unverified)</button>
+    <button type="button" class="btn-secondary" data-goto="console">Back to console</button>
+  </div>
+  <p class="fineprint" style="margin-top:14px">Download exports JSON (<span class="mono">claim-close/receipt-export/v1</span>) with the receipt, both check results, and the operation references, so the closeout can be re-verified offline.</p>
+</section>
+</main>
+
+<footer class="foot">
+  <span>Claim Close · built by AZU</span>
+  <span>Stellar testnet · test XLM only · receipt source: docs/evidence/receipt.json</span>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* Reference-run receipt, copied from docs/evidence/receipt.json (2026-12-15).
+   test/view-model.test.mjs fails if these values drift from that file. */
+const RECEIPT = {
+  horizonUrl: "https://horizon-testnet.stellar.org",
+  network: "Test SDF Network ; September 2015",
+  cutoff: "2026-12-15T02:18:08.000Z",
+  cutoffUnix: 1797301088,
+  treasury: "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN",
+  funding: { hash: "d9d52f3a4e9f34d9aa5e8cfef80daaac07491fd8143e7e0f9eb3381c1412474e", ledger: 6255471 },
+  feesStroops: "600",
+  fundedStroops: "250000000",
+  rows: [
+    { id: "A", label: "Recipient A",
+      recipient: "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP",
+      amount: "15",
+      balanceId: "0000000043666e57e1e38e9472f2019d1902b65733067cd758c1acb3c860d41d23bf9ab6",
+      status: "paid",
+      claim: { hash: "2d43ba4479641ebcefca1d30fd226851e7da194b4c9e33b2134f4b28a96fa620", ledger: 6255472,
+               claimant: "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP" } },
+    { id: "B", label: "Recipient B",
+      recipient: "GANVZOZZ3BIAVUFAVAKZITNG23NUJCTEJOYB4ZCWKM5LCK7GAFAJ5Q5C",
+      amount: "10",
+      balanceId: "000000008d0142d5b40a93e8a188bd2b1324d287479045ede5644b76acab1c534b2d95b0",
+      status: "recovered",
+      claim: { hash: "6a97620e4f6f81ba275f66e505d33ac8a02fdc6d0aaa69a273aefb7f7d0ce4ba", ledger: 6255489,
+               claimant: "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN" } }
+  ]
+};
+
+/* Same arithmetic as src/view-model.mjs, inlined so this page is one file. */
+function parseXlmToStroops(value) {
+  const s = String(value == null ? "" : value).trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const parts = s.split("."), frac = parts[1] || "";
+  if (frac.length > 7) return null;
+  return BigInt(parts[0]) * 10000000n + BigInt(frac.padEnd(7, "0"));
+}
+function formatXlm(stroops) {
+  const v = BigInt(stroops), neg = v < 0n, abs = neg ? -v : v;
+  const whole = abs / 10000000n;
+  const frac = (abs % 10000000n).toString().padStart(7, "0").replace(/0+$/, "");
+  return (neg ? "-" : "") + (frac ? whole + "." + frac : String(whole));
+}
+const $ = (id) => document.getElementById(id);
+const trunc = (s, h, t) => s.length > h + t + 1 ? s.slice(0, h) + "…" + s.slice(-t) : s;
+const horizonTx = (hash) => RECEIPT.horizonUrl + "/transactions/" + hash;
+const fmtLedger = (n) => n.toLocaleString("en-US");
+
+/* ---- state: altered example never overwrites RECEIPT ---- */
+let altered = false;
+let evidence = { status: "unverified", detail: "", problems: [], rowMismatch: {}, claimTimes: {} };
+let highlighted = null;
+
+function currentRows() {
+  return RECEIPT.rows.map((r) => ({ ...r, amount: altered && r.id === "A" ? "14" : r.amount }));
+}
+function books() {
+  const rows = currentRows();
+  let paid = 0n, recovered = 0n;
+  for (const r of rows) {
+    const a = parseXlmToStroops(r.amount) || 0n;
+    if (r.status === "paid") paid += a; else recovered += a;
+  }
+  const funded = BigInt(RECEIPT.fundedStroops);
+  const open = funded - paid - recovered;
+  return { paid, recovered, funded, open, ok: open === 0n };
+}
+function verdict() {
+  const b = books();
+  if (evidence.status === "mismatch")
+    return { cls: "v-bad", text: "Do not close — evidence mismatch",
+      sub: "The network disagrees with this receipt. The affected row below shows both numbers. Fix the receipt or investigate before closing.",
+      download: "Download mismatch receipt" };
+  if (altered)
+    return { cls: "v-warn", text: "Do not close — altered example",
+      sub: "Recipient A was changed from 15 to 14 XLM, so the books no longer balance (" +
+        formatXlm(b.paid + b.recovered) + " of 25 XLM accounted for). Verify against Stellar to see the network's number, or restore the original.",
+      download: "Download altered receipt" };
+  if (b.ok && evidence.status === "verified" && b.open === 0n)
+    return { cls: "v-ok", text: "Ready to close",
+      sub: "Books balance, Testnet evidence verified against Horizon, and 0 XLM is open. This round can be closed.",
+      download: "Download closeout receipt" };
+  if (evidence.status === "checking")
+    return { cls: "v-warn", text: "Checking Stellar…",
+      sub: "Fetching the funding and claim operations from Horizon and binding them to this receipt.",
+      download: "Download receipt (unverified)" };
+  return { cls: "v-warn", text: "Not yet — evidence unverified",
+    sub: "The receipt's own arithmetic closes, but nobody has checked it against the network yet. Closing needs both checks green and nothing open.",
+    download: "Download receipt (unverified)" };
+}
+
+/* ---- rendering ---- */
+function render() {
+  const rows = currentRows(), b = books(), v = verdict();
+  /* chips */
+  const chipBooks = $("chip-books");
+  chipBooks.className = "chip " + (b.ok ? "chip-ok" : "chip-warn");
+  chipBooks.textContent = b.ok ? "Books balance" : "Books do not balance";
+  const chipEv = $("chip-evidence");
+  chipEv.className = "chip " + (evidence.status === "verified" ? "chip-ok" : evidence.status === "mismatch" ? "chip-bad" : "chip-warn");
+  chipEv.textContent = evidence.status === "verified" ? "Testnet evidence verified"
+    : evidence.status === "mismatch" ? "Testnet evidence: mismatch"
+    : evidence.status === "checking" ? "Testnet evidence: checking…"
+    : "Testnet evidence: Unverified";
+  /* banners */
+  $("banner-console").hidden = !altered;
+  $("banner-receipt").hidden = !altered;
+  $("banner-receipt").classList.toggle("bad", evidence.status === "mismatch");
+  /* flow */
+  const total = Number(b.paid + b.recovered) || 1;
+  const pctA = Math.round(Number(b.paid) / total * 100);
+  $("seg-a").style.flex = pctA + " 1 0";
+  $("seg-b").style.flex = (100 - pctA) + " 1 0";
+  $("seg-a-amt").textContent = formatXlm(b.paid) + " XLM paid";
+  $("seg-a-sub").textContent = "Recipient A · claimed before cutoff · " + pctA + "%";
+  $("seg-b-amt").textContent = formatXlm(b.recovered) + " XLM recovered";
+  $("seg-b-sub").textContent = "Treasury · after cutoff · " + (100 - pctA) + "%";
+  $("open-amt").textContent = formatXlm(b.open < 0n ? -b.open : b.open) + " XLM";
+  $("seg-a").classList.toggle("active", highlighted === "A");
+  $("seg-b").classList.toggle("active", highlighted === "B");
+  /* console rows */
+  $("console-rows").innerHTML = rows.map((r) => `
+    <div class="payout-row ${highlighted === r.id || (altered && r.id === "A") ? "highlight" : ""}" id="row-${r.id}">
+      <span class="tag ${r.status === "paid" ? "tag-paid" : "tag-rec"}">${r.status === "paid" ? "Paid" : "Recovered"}</span>
+      <div class="row-main">
+        <div class="row-title">${r.label}${r.status === "recovered" ? " — unclaimed, back to treasury" : " — claimed in window"}</div>
+        <div class="row-sub">${r.status === "paid" ? "Claimant " + trunc(r.recipient, 6, 4) : "Treasury " + trunc(RECEIPT.treasury, 6, 4)} · ledger ${fmtLedger(r.claim.ledger)}${altered && r.id === "A" ? ' <span class="tag tag-altered">Altered · was 15</span>' : ""}</div>
+      </div>
+      <span class="row-amt" style="color:${r.status === "paid" ? "var(--teal)" : "var(--blue)"}">${r.amount} XLM</span>
+    </div>`).join("");
+  /* verdict + panels */
+  const vel = $("verdict");
+  vel.className = "verdict " + v.cls;
+  vel.textContent = v.text;
+  $("verdict-sub").textContent = v.sub;
+  $("btn-download").textContent = v.download;
+  $("books-big").textContent = formatXlm(b.paid) + " + " + formatXlm(b.recovered) + " = " + formatXlm(b.paid + b.recovered) + " XLM";
+  const bs = $("books-state");
+  bs.className = "state " + (b.ok ? "state-ok" : "state-warn");
+  bs.textContent = b.ok ? "Balanced." : "Does not balance.";
+  $("books-detail").textContent = b.ok
+    ? "Paid plus recovered equals the 25 XLM funded, 0 XLM open. Arithmetic on the receipt — not on-chain proof."
+    : "Rows account for " + formatXlm(b.paid + b.recovered) + " XLM but 25 XLM was funded — " + formatXlm(b.open) + " XLM unaccounted for.";
+  const eb = $("evidence-big"), es = $("evidence-state");
+  if (evidence.status === "verified") {
+    eb.textContent = "Verified"; es.className = "state state-ok"; es.textContent = "Testnet evidence verified.";
+    $("evidence-detail").textContent = "Horizon operations match this receipt: network, balance IDs, claimants, amounts, ledger times against the cutoff.";
+  } else if (evidence.status === "mismatch") {
+    eb.textContent = "Mismatch"; es.className = "state state-bad"; es.textContent = "Confirmed mismatch.";
+    $("evidence-detail").textContent = evidence.problems.join(" ");
+  } else if (evidence.status === "checking") {
+    eb.textContent = "Checking…"; es.className = "state state-warn"; es.textContent = "Asking Horizon…";
+    $("evidence-detail").textContent = "Fetching funding and claim operations.";
+  } else {
+    eb.textContent = "Unverified"; es.className = "state state-warn";
+    es.textContent = evidence.detail || "Not checked yet.";
+    $("evidence-detail").textContent = "Verify fetches the funding and claim operations from Horizon and binds them to this receipt: network, balance IDs, claimants, amounts, ledger times against the cutoff. If Horizon is unreachable the state stays Unverified — never guessed.";
+  }
+  /* proof rows */
+  $("proof-rows").innerHTML = rows.map((r) => {
+    const mm = evidence.rowMismatch[r.id];
+    const paid = r.status === "paid";
+    const path = paid
+      ? `<span class="step">Funded</span><span class="arr">→</span><span class="step">Recipient claim</span><span class="arr">→</span><span class="step">Before cutoff</span>`
+      : `<span class="step">Funded</span><span class="arr">→</span><span class="step">Treasury recovery</span><span class="arr">→</span><span class="step">After cutoff</span>`;
+    return `
+    <article class="proof ${mm ? "bad" : ""}" id="proof-${r.id}">
+      <div class="proof-top">
+        <span class="tag ${paid ? "tag-paid" : "tag-rec"}">${paid ? "Paid" : "Recovered"}</span>
+        <strong style="font-size:17px">${r.label}</strong>${altered && r.id === "A" ? '<span class="tag tag-altered">Altered · was 15 XLM</span>' : ""}
+        ${paid ? "" : `<span style="font-size:15px;color:var(--muted)">to treasury <span class="mono" style="font-size:14px;color:var(--ink)">${trunc(RECEIPT.treasury, 8, 6)}</span></span>`}
+        <span class="row-amt" style="color:${paid ? "var(--teal)" : "var(--blue)"}">${r.amount} XLM</span>
+      </div>
+      <div class="path">${path}</div>
+      <div class="proof-meta">
+        <span>Claim ledger ${fmtLedger(r.claim.ledger)}</span>
+        <a href="${horizonTx(r.claim.hash)}" target="_blank" rel="noopener">Claim tx on Horizon ↗</a>
+        <a href="${horizonTx(RECEIPT.funding.hash)}" target="_blank" rel="noopener">Funding tx ↗</a>
+      </div>
+      ${mm ? `<p class="mismatch-line">Receipt ${mm.receipt} · Network ${mm.network} XLM — funding operation amount disagrees with this receipt.</p>` : ""}
+      <details>
+        <summary>Proof details</summary>
+        <dl class="kv">
+          <dt>Amount</dt><dd>${r.amount} XLM (${(parseXlmToStroops(r.amount) || 0n).toString()} stroops)</dd>
+          <dt>Claimant</dt><dd class="mono">${r.claim.claimant}</dd>
+          <dt>Recipient</dt><dd class="mono">${r.recipient}</dd>
+          <dt>Balance ID</dt><dd class="mono">${r.balanceId}</dd>
+          <dt>Claim tx</dt><dd class="mono">${r.claim.hash}</dd>
+          <dt>Ledger time</dt><dd>${evidence.claimTimes[r.id] ? evidence.claimTimes[r.id] + " (from Horizon)" : "Checked against cutoff " + RECEIPT.cutoff + " when you verify"}</dd>
+          <dt>Cutoff</dt><dd>${RECEIPT.cutoff}</dd>
+        </dl>
+      </details>
+    </article>`;
+  }).join("");
+}
+
+/* ---- Horizon verification: bind fetched ops to the receipt ---- */
+function verifyEvidence(rows, fetched) {
+  const problems = [], rowMismatch = {}, claimTimes = {};
+  const missing = (m) => problems.push("missing: " + m);
+  const mismatch = (m) => problems.push(m);
+  if (!fetched.networkPassphrase) missing("network passphrase not fetched");
+  else if (fetched.networkPassphrase !== RECEIPT.network)
+    mismatch("network passphrase mismatch: " + fetched.networkPassphrase);
+  const cutoffStr = String(RECEIPT.cutoffUnix);
+  if (!fetched.funding) missing("funding transaction not fetched");
+  else {
+    const tx = fetched.funding.tx;
+    if (tx.hash !== RECEIPT.funding.hash) mismatch("funding tx hash mismatch");
+    if (tx.successful !== true) mismatch("funding tx not successful");
+    if (tx.ledger !== RECEIPT.funding.ledger) mismatch("funding tx ledger mismatch");
+    if (tx.source_account !== RECEIPT.treasury) mismatch("funding tx source is not the treasury");
+    const ops = fetched.funding.operations.filter((o) => o.type === "create_claimable_balance");
+    if (ops.length !== rows.length)
+      mismatch("funding create_claimable_balance op count " + ops.length + " != rows " + rows.length);
+    const used = new Set();
+    for (const row of rows) {
+      const idx = ops.findIndex((op, i) => !used.has(i) &&
+        (op.claimants || []).some((c) => c.destination === row.recipient && c.predicate && c.predicate.abs_before_epoch === cutoffStr) &&
+        (op.claimants || []).some((c) => c.destination === RECEIPT.treasury && c.predicate && c.predicate.not && c.predicate.not.abs_before_epoch === cutoffStr));
+      if (idx === -1) { mismatch(row.label + ": no funding op matches recipient/cutoff predicates"); continue; }
+      used.add(idx);
+      const op = ops[idx];
+      if (op.source_account !== RECEIPT.treasury) mismatch(row.label + ": funding op source is not the treasury");
+      if (op.asset !== "native") mismatch(row.label + ": funding op asset is not native XLM");
+      const opStroops = parseXlmToStroops(op.amount);
+      const rowStroops = parseXlmToStroops(row.amount);
+      if (opStroops === null || rowStroops === null || opStroops !== rowStroops) {
+        rowMismatch[row.id] = { receipt: row.amount, network: formatXlm(opStroops || 0n) };
+        mismatch(row.label + ": Receipt " + row.amount + " · Network " + formatXlm(opStroops || 0n) + " XLM");
+      }
+      if (op.transaction_successful === false) mismatch(row.label + ": funding op not successful");
+    }
+  }
+  for (const row of rows) {
+    const expected = row.status === "paid" ? row.recipient : RECEIPT.treasury;
+    const entry = fetched.claims[row.claim.hash];
+    if (!entry) { missing(row.label + ": claim transaction not fetched"); continue; }
+    const tx = entry.tx;
+    if (tx.hash !== row.claim.hash) mismatch(row.label + ": claim tx hash mismatch");
+    if (tx.successful !== true) mismatch(row.label + ": claim tx not successful");
+    if (tx.ledger !== row.claim.ledger) mismatch(row.label + ": claim tx ledger mismatch");
+    const created = Math.floor(Date.parse(tx.created_at) / 1000);
+    if (Number.isNaN(created)) mismatch(row.label + ": claim tx created_at unparseable");
+    else {
+      claimTimes[row.id] = tx.created_at;
+      if (row.status === "paid" && !(created < RECEIPT.cutoffUnix))
+        mismatch(row.label + ": paid claim ledger time is not before the cutoff");
+      if (row.status === "recovered" && !(created >= RECEIPT.cutoffUnix))
+        mismatch(row.label + ": recovered claim ledger time is before the cutoff");
+    }
+    const op = entry.operations.find((o) => o.type === "claim_claimable_balance" &&
+      o.balance_id === row.balanceId && o.claimant === expected &&
+      o.source_account === expected && o.transaction_successful !== false);
+    if (!op) mismatch(row.label + ": no claim operation matches balance ID + claimant");
+  }
+  const hasMismatch = problems.some((p) => !p.startsWith("missing: "));
+  const hasMissing = problems.some((p) => p.startsWith("missing: "));
+  return { status: hasMismatch ? "mismatch" : hasMissing ? "unverified" : "verified",
+           problems, rowMismatch, claimTimes };
+}
+async function fetchJson(url) {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("Horizon answered " + res.status);
+  return res.json();
+}
+async function fetchTxAndOps(hash) {
+  const tx = await fetchJson(horizonTx(hash));
+  const ops = await fetchJson(horizonTx(hash) + "/operations?limit=200");
+  return { tx, operations: (ops._embedded && ops._embedded.records) || [] };
+}
+async function verify() {
+  evidence = { status: "checking", detail: "", problems: [], rowMismatch: {}, claimTimes: {} };
+  render();
+  const rows = currentRows();
+  const fetched = { networkPassphrase: null, funding: null, claims: {} };
+  try {
+    const root = await fetchJson(RECEIPT.horizonUrl + "/");
+    fetched.networkPassphrase = root.network_passphrase || null;
+  } catch (e) { /* unreachable -> stays missing -> Unverified */ }
+  try { fetched.funding = await fetchTxAndOps(RECEIPT.funding.hash); } catch (e) { /* missing */ }
+  for (const row of rows) {
+    try { fetched.claims[row.claim.hash] = await fetchTxAndOps(row.claim.hash); }
+    catch (e) { fetched.claims[row.claim.hash] = null; }
+  }
+  const result = verifyEvidence(rows, fetched);
+  evidence = { ...result, detail: result.status === "unverified"
+    ? "Horizon unreachable or evidence incomplete — still Unverified." : "" };
+  render();
+  return result;
+}
+
+/* ---- download ---- */
+function downloadReceipt() {
+  const b = books(), v = verdict(), rows = currentRows();
+  const payload = {
+    schema: "claim-close/receipt-export/v1",
+    exportedAt: new Date().toISOString(),
+    verdict: v.text,
+    alteredExample: altered,
+    booksBalance: b.ok,
+    evidenceStatus: evidence.status,
+    evidenceProblems: evidence.problems,
+    receipt: {
+      network: RECEIPT.network, horizonUrl: RECEIPT.horizonUrl,
+      cutoff: RECEIPT.cutoff, cutoffUnix: RECEIPT.cutoffUnix,
+      treasury: RECEIPT.treasury, funding: RECEIPT.funding,
+      rows: rows.map((r) => ({ id: r.id, label: r.label, recipient: r.recipient,
+        amount: r.amount, amountStroops: (parseXlmToStroops(r.amount) || 0n).toString(),
+        balanceId: r.balanceId, status: r.status, claim: r.claim })),
+      totals: { fundedStroops: RECEIPT.fundedStroops, paidStroops: b.paid.toString(),
+        recoveredStroops: b.recovered.toString(), outstandingStroops: b.open.toString(),
+        feesStroops: RECEIPT.feesStroops },
+      feesNote: "calculated demo fee, including setup (BASE_FEE x operations, incl. account creation); reported separately from principal"
+    },
+    operationRefs: [
+      { role: "funding", hash: RECEIPT.funding.hash, ledger: RECEIPT.funding.ledger, url: horizonTx(RECEIPT.funding.hash) },
+      ...rows.map((r) => ({ role: r.status === "paid" ? "recipient-claim" : "treasury-recovery",
+        row: r.id, hash: r.claim.hash, ledger: r.claim.ledger, balanceId: r.balanceId,
+        claimant: r.claim.claimant, url: horizonTx(r.claim.hash) }))
+    ]
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "claim-close-receipt.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---- view switching + actions ---- */
+function show(view) {
+  $("view-console").hidden = view !== "console";
+  $("view-receipt").hidden = view !== "receipt";
+  if (location.hash.replace("#", "").split("-")[0] !== view)
+    history.replaceState(null, "", "#" + view);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-goto]").forEach((el) =>
+  el.addEventListener("click", () => show(el.dataset.goto)));
+function setAltered(on) {
+  altered = on;
+  evidence = { status: "unverified", detail: on ? "Altered example — not checked yet." : "", problems: [], rowMismatch: {}, claimTimes: {} };
+  highlighted = on ? "A" : highlighted;
+  render();
+}
+$("btn-altered").addEventListener("click", () => setAltered(true));
+document.querySelectorAll("[data-restore]").forEach((el) =>
+  el.addEventListener("click", () => setAltered(false)));
+$("btn-verify").addEventListener("click", verify);
+$("btn-download").addEventListener("click", downloadReceipt);
+for (const id of ["A", "B"]) {
+  $("seg-" + id.toLowerCase()).addEventListener("click", () => {
+    highlighted = highlighted === id ? null : id;
+    render();
+    const row = $("row-" + id);
+    if (row && highlighted) row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+}
+window.addEventListener("hashchange", () => {
+  const h = location.hash;
+  if (h.startsWith("#receipt")) show("receipt");
+  else if (h.startsWith("#console")) show("console");
+});
+
+/* ---- init (hash deep-links: #console #receipt, plus #altered / #verify combos) ---- */
+render();
+(function init() {
+  const h = location.hash.toLowerCase();
+  if (h.includes("altered")) setAltered(true);
+  show(h.includes("receipt") || h.includes("verify") ? "receipt" : "console");
+  if (h.includes("verify")) verify();
+})();
+
+</script>
+</body>
+</html>

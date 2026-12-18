@@ -1,10 +1,16 @@
 # Claim Close
 
-Closing a bounty round: when the deadline passes, Claim Close hands the operator one closeout receipt that reconciles every row against Stellar. The handoff artifact for the round is `docs/evidence/receipt.json` plus the browser closeout page, which shows funded, paid, recovered, and outstanding amounts and the transaction behind each row.
+[![CI](https://github.com/2002111hhj/claim-close/actions/workflows/ci.yml/badge.svg)](https://github.com/2002111hhj/claim-close/actions/workflows/ci.yml)
+
+**Judge path, no install:** open the [hosted closeout viewer](https://2002111hhj.github.io/claim-close/) — 25 XLM funded splits into 15 paid + 10 recovered, then **Verify against Stellar** re-fetches the operations from Horizon. **Load altered example** changes Recipient A to 14 XLM and shows the exact mismatch instead of a generic failure.
+
+Closing a bounty round: when the deadline passes, Claim Close hands the operator one closeout receipt that reconciles every row against Stellar. The handoff artifact is an exportable receipt (`claim-close/receipt-export/v1`) plus the browser closeout page. A treasury reviewer can verify the export independently and get a release/hold decision with named blockers.
 
 Batch grant and bounty payouts on Stellar, funded once as claimable balances with a claim deadline. At expiry an unclaimed row becomes ELIGIBLE for recovery — it is not automatic; the treasury must submit the recovery claim. Every row ends with a receipt tied to a Horizon transaction.
 
 ![Closeout: 25 funded = 15 paid + 10 recovered](docs/proof/closeout.svg)
+
+![Native timed claim vs Claim Close evidence decision](docs/innovation.svg)
 
 ## Two verification states
 
@@ -13,11 +19,11 @@ Claim Close keeps two separate checks, and neither implies the other:
 - **Books balance** — the receipt arithmetic closes: funded equals paid plus recovered plus outstanding, and per-row statuses agree with the amounts.
 - **Testnet evidence verified** — funding and claim operations are fetched from Horizon and bound to the receipt: network passphrase, balance IDs, claimants, asset and amount, and ledger close time against the cutoff. Missing evidence stays Unverified; contradicting evidence is a mismatch.
 
-`npm run verify` checks both against `docs/evidence/receipt.json` and exits nonzero unless both pass. `npm run replay` also runs this evidence check on its fresh run before exiting 0.
+`npm run verify` checks both against `docs/evidence/receipt.json`. It also accepts an exported handoff file — `npm run verify -- docs/evidence/receipt-export.json` — with no operator-local files, and prints **READY TO CLOSE (release)** or **HOLD** with the blocking row and reason. Missing evidence is unverified; contradicted evidence is mismatch. `npm run replay` runs the same check on its fresh run before exiting 0.
 
 ## Who uses it
 
-A community grant, bounty, or hackathon-prize operator who already has recipient Stellar addresses, pays in periodic batches, and needs to close a funding round without chasing unclaimed money in a spreadsheet. Market fit is a hypothesis from the workflow, not validated demand: no operator interviews were run during the build window.
+The locked buyer is a **bounty-round operator** handing the closeout to a **treasury reviewer**. The decision that changes is concrete: release the round as closed, or hold it because a named row is open, unverified, or mismatched. See the [sample handoff](docs/handoff-sample.md) and the [paired builder benchmark](docs/benchmark.md). Grants and bonuses are adjacent, unproven scenarios. Market fit remains a hypothesis: no operator interviews were run during the build window.
 
 ## What Claim Close adds
 
@@ -63,9 +69,9 @@ npm ci
 npm run demo
 ```
 
-`npm run demo` serves the browser operator view at http://127.0.0.1:4173/ with a zero-dependency Node static server (`scripts/demo.mjs`; set `PORT` to change the port). The page is a single self-contained file, `public/index.html`, with no external scripts, styles, or fonts, so it also opens directly from disk. It shows the reference-run receipt from `docs/evidence/receipt.json`: funded, paid, recovered, and outstanding as big numbers with a split bar, one row per recipient with balance ID and claim transaction, the funding transaction, the cutoff, and the calculated demo fee, including setup, reported separately.
+`npm run demo` serves the browser operator view at http://127.0.0.1:4173/ with a zero-dependency Node static server (`scripts/demo.mjs`; set `PORT` to change the port). The page is a single self-contained file, `public/index.html` (mirrored to `docs/index.html` for GitHub Pages), with no external scripts, styles, or fonts. Console view answers “Where did the 25 XLM go?” with a proportional 60/40 paid/recovered flow and claim-window timeline; receipt view answers “Can I close this round?” with the two checks side by side and compact proof rows.
 
-The amounts and statuses on the page are editable on purpose. Change one and the books stop balancing in place, and the evidence state drops back to Unverified until re-checked: the rows no longer add up to the funded 25 XLM, or the status no longer matches who actually claimed on-chain. “Show a failing example” does this for you; “Reset to receipt” restores the receipt values. Each transaction has a Horizon link and a “Check on Horizon” button that queries Horizon live; if Horizon cannot be reached the page says Unverified rather than guessing.
+“Load altered example” changes Recipient A from 15 to 14 XLM without overwriting the original. Books stop balancing immediately; after **Verify against Stellar**, the affected row shows the exact disagreement: Receipt 14 · Network 15 XLM. If Horizon cannot be reached, the state stays amber Unverified rather than guessing or turning red. The receipt download exports the same `claim-close/receipt-export/v1` envelope the CLI verifies.
 
 ```
 npm run verify
@@ -73,11 +79,29 @@ npm run verify
 
 `npm run verify` checks both verification states — books balance and testnet evidence verified — against `docs/evidence/receipt.json`, and exits nonzero unless both pass.
 
+Export the handoff file a reviewer verifies independently:
+
+```
+npm run export -- docs/evidence/receipt.json docs/evidence/receipt-export.json
+npm run verify -- docs/evidence/receipt-export.json
+```
+
+The export carries schema, network, cutoff, totals, per-row operation references, and the nested receipt. The file itself is not proof: verification re-fetches funding and claim operations from Horizon and binds them to the receipt.
+
 ```
 npm run replay
 ```
 
 `npm run replay` is a headless full run: Friendbot funds a fresh treasury, creates two recipients, funds the batch, Recipient A claims, waits for the cutoff, the treasury recovers Recipient B, and the receipt JSON is printed. It takes about 2 minutes with the default 90s claim window. Set `CLAIM_WINDOW_SECONDS` to change the window. Set `WRITE_EVIDENCE=1` to write `docs/evidence/receipt.json`. Before exiting 0 it runs the evidence check on its fresh run; the process exits nonzero if reconciliation or evidence fails.
+
+Run a fresh batch from CSV — edit the third row in `examples/payouts.csv` (label, amount, outcome) and follow it from input to on-chain closeout:
+
+```
+npm run replay:csv -- examples/payouts.csv --window 45
+npm run verify -- docs/evidence/csv-replay-export.json
+```
+
+CSV columns are `label,recipient,amount,outcome`; one treasury, test XLM, one cutoff, max 12 rows. `recipient` is a Stellar G-address or `demo` (a fresh testnet account replay can sign for). A paid row needs `demo`, because replay cannot sign for an external recipient; an external address can be a recovered row. Live CSV evidence: 2026-12-19, 32 XLM funded = 22 paid + 10 recovered across three rows, calculated demo fee including setup 900 stroops separate; see `docs/evidence/csv-replay-export.json`.
 
 ```
 npm run negative
@@ -85,7 +109,7 @@ npm run negative
 
 `npm run negative` runs the rejection cases live on testnet with fresh identities: premature treasury reclaim, wrong claimant, double claim, late recipient claim, and an over-balance funding attempt must all be rejected by Horizon with result codes captured to `docs/evidence/negative-cases.json`; the valid claim and recovery in the same run must succeed. It takes about 90 seconds and exits nonzero if any expectation fails. Over-balance here means requesting a claimable balance larger than the treasury's spendable balance — that is, the treasury balance minus base reserves locked per live claimable balance and fees; case e requests 1,000,000 XLM from a ~10,000 XLM treasury. Live evidence status for the negative cases: run live on 2026-12-19, 7/7 cases passed (5 rejections with Horizon result codes, valid claim and recovery succeeded); full record in `docs/evidence/negative-cases.json`.
 
-`npm test` runs the receipt, operator-view reconciliation (including tamper cases), demo-server, and evidence-verification regression tests (for example: totals balance but an operation is mismatched, and evidence verification must fail). Test output is published in `docs/evidence/unit-tests.txt`.
+`npm test` runs receipt, operator-view, demo-server, evidence, export/verdict, and CSV tests. CI (`.github/workflows/ci.yml`) does a clean `npm ci`, the full test suite, and a demo smoke check on pinned Node 24 with local fixtures; live Horizon verification is a separate manual job so network flakiness cannot mask a code regression.
 
 Needs outbound access to npm, `horizon-testnet.stellar.org`, and `friendbot.stellar.org`. `HORIZON_URL` is optional.
 
@@ -106,17 +130,19 @@ Claimable balances are native, so the batch needs no custom contract. Time predi
 ## Status
 
 - CLI replay and receipt: verified on testnet (reference run above).
-- Browser operator view: done. `npm run demo` serves `public/index.html`, the closeout receipt with an editable tamper check and live Horizon lookups. Screenshots are in `docs/proof/`.
-- Evidence verification (`npm run verify`): done; checks both states and exits nonzero unless both pass.
-- Demo video: `docs/proof/claim-close-demo.mp4` (90s, captioned, muted-readable). Screenshots in `docs/proof/`.
+- Hosted viewer: `docs/index.html` is the same single-file viewer served locally from `public/index.html`; GitHub Pages path is https://2002111hhj.github.io/claim-close/ .
+- Export → independent verify: done, including release/hold verdict with named blockers.
+- CSV replay: done and run live on testnet (three rows, 32 = 22 + 10).
+- CI: clean install + tests + demo smoke on Node 24; live Horizon check is manual/separate.
+- Demo video: https://youtu.be/GYz7Egenxis (unlisted, 91s, captioned).
 - Negative live evidence: `docs/evidence/negative-cases.json` (2026-12-19 run, 7/7 passed).
-- Not yet done: the DoraHacks BUIDL submission itself.
+- DoraHacks BUIDL: https://dorahacks.io/build/55394 (submitted, under review).
 
 ## Limits
 
 - Testnet only.
 - Demo keys are generated in memory per run. Production needs external signing.
-- Fixed two-row scenario.
+- Reference viewer is the historical two-row run; CSV replay supports up to 12 rows.
 - Test XLM only.
 - Horizon history may be pruned after network resets. `npm run replay` mints fresh proof each time.
 

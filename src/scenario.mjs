@@ -12,17 +12,28 @@ import {
 } from "./stellar.mjs";
 import { buildReceipt, verifyReceipt } from "./receipt.mjs";
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export const DEFAULT_PAYOUT_ROWS = [
+  { id: "A", label: "Recipient A", recipient: "demo", amount: "15", outcome: "paid" },
+  { id: "B", label: "Recipient B", recipient: "demo", amount: "10", outcome: "recovered" },
+];
+
+// One treasury, one cutoff, test XLM. Rows come from the default scenario
+// or a payout CSV. A "demo" recipient gets a fresh testnet account the
+// replay can sign for; an external G-address can only be a recovered row,
+// because nobody here holds that recipient's key.
 export class Scenario {
-  constructor({ windowSeconds = 90, log = console.log } = {}) {
+  constructor({ windowSeconds = 90, log = console.log, payoutRows = DEFAULT_PAYOUT_ROWS } = {}) {
+    if (!Array.isArray(payoutRows) || payoutRows.length === 0) {
+      throw new Error("Scenario needs at least one payout row");
+    }
     this.windowSeconds = windowSeconds;
     this.log = log;
+    this.payoutRows = payoutRows;
     this.runId = new Date().toISOString().replace(/[:.]/g, "-");
     this.server = makeServer();
     this.treasury = null;
-    this.recipientA = null;
-    this.recipientB = null;
     this.cutoffUnix = null;
     this.funding = null;
     this.rows = [];
@@ -47,45 +58,41 @@ export class Scenario {
     this.log(`[${this.runId}] network ok: testnet`);
 
     this.treasury = Keypair.random();
-    this.recipientA = Keypair.random();
-    this.recipientB = Keypair.random();
     this.log(`treasury=${this.treasury.publicKey()}`);
-    this.log(`recipientA=${this.recipientA.publicKey()}`);
-    this.log(`recipientB=${this.recipientB.publicKey()}`);
-
     await friendbotFund(this.treasury.publicKey());
-    this.log(`friendbot funded treasury`);
+    this.log("friendbot funded treasury");
 
-    const createAccounts = [
-      Operation.createAccount({
-        destination: this.recipientA.publicKey(),
-        startingBalance: "5",
-      }),
-      Operation.createAccount({
-        destination: this.recipientB.publicKey(),
-        startingBalance: "5",
-      }),
-    ];
-    const res = await buildAndSubmit(this.server, this.treasury, createAccounts, "setup");
-    this._addFee(2);
-    this.log(`setup tx hash=${res.hash} ledger=${res.ledger}`);
+    this.rows = this.payoutRows.map((row, index) => {
+      const demoKeypair = row.recipient === "demo" ? Keypair.random() : null;
+      return {
+        id: row.id || String.fromCharCode(65 + index),
+        label: row.label,
+        recipient: demoKeypair ? demoKeypair.publicKey() : row.recipient,
+        amount: String(row.amount),
+        outcome: row.outcome,
+        balanceId: null,
+        demoKeypair,
+      };
+    });
+    for (const row of this.rows) {
+      this.log(`row ${row.id} ${row.label}: recipient=${row.recipient} amount=${row.amount} outcome=${row.outcome}`);
+      if (row.outcome === "paid" && !row.demoKeypair) {
+        throw new Error(`Row ${row.id} is paid but replay cannot sign for ${row.recipient}`);
+      }
+    }
 
-    this.rows = [
-      {
-        id: "A",
-        label: "Recipient A",
-        recipient: this.recipientA.publicKey(),
-        amount: "15",
-        balanceId: null,
-      },
-      {
-        id: "B",
-        label: "Recipient B",
-        recipient: this.recipientB.publicKey(),
-        amount: "10",
-        balanceId: null,
-      },
-    ];
+    const demoRows = this.rows.filter((row) => row.demoKeypair);
+    if (demoRows.length) {
+      const createAccounts = demoRows.map((row) =>
+        Operation.createAccount({
+          destination: row.recipient,
+          startingBalance: "5",
+        })
+      );
+      const res = await buildAndSubmit(this.server, this.treasury, createAccounts, "setup");
+      this._addFee(createAccounts.length);
+      this.log(`setup tx hash=${res.hash} ledger=${res.ledger} accounts=${demoRows.length}`);
+    }
 
     this.stage = "ready";
     return { treasury: this.treasury.publicKey() };
@@ -98,47 +105,59 @@ export class Scenario {
     this.log(`cutoffUnix=${this.cutoffUnix} (window=${this.windowSeconds}s)`);
 
     const ops = createBatchOperations(
-      this.rows.map((r) => ({ recipient: r.recipient, amount: r.amount })),
+      this.rows.map((row) => ({ recipient: row.recipient, amount: row.amount })),
       this.treasury.publicKey(),
-      this.cutoffUnix,
+      this.cutoffUnix
     );
-
     const res = await buildAndSubmit(this.server, this.treasury, ops, "claim-close");
-    this._addFee(2);
+    this._addFee(ops.length);
     this.funding = { hash: res.hash, ledger: res.ledger };
-    this.log(`funding tx hash=${res.hash} ledger=${res.ledger}`);
+    this.log(`funding tx hash=${res.hash} ledger=${res.ledger} rows=${this.rows.length}`);
 
-    const balanceIds = balanceIdsFromResult(res.result_xdr, 2);
-    this.rows[0].balanceId = balanceIds[0];
-    this.rows[1].balanceId = balanceIds[1];
-    this.log(`balanceId[A]=${this.rows[0].balanceId}`);
-    this.log(`balanceId[B]=${this.rows[1].balanceId}`);
+    const balanceIds = balanceIdsFromResult(res.result_xdr, this.rows.length);
+    this.rows.forEach((row, index) => {
+      row.balanceId = balanceIds[index];
+      this.log(`balanceId[${row.id}]=${row.balanceId}`);
+    });
 
     this.stage = "funded";
     return this.funding;
   }
 
-  async claimA() {
-    this._require("funded");
-    const row = this.rows[0];
-    const res = await buildAndSubmit(this.server, this.recipientA,
-      [Operation.claimClaimableBalance({ balanceId: row.balanceId })], "claimA");
+  async _claim(row, signer, kind) {
+    const res = await buildAndSubmit(
+      this.server,
+      signer,
+      [Operation.claimClaimableBalance({ balanceId: row.balanceId })],
+      `claim-${row.id}`
+    );
     this._addFee(1);
     this.claims.push({
       balanceId: row.balanceId,
-      claimant: this.recipientA.publicKey(),
+      claimant: signer.publicKey(),
       hash: res.hash,
       ledger: res.ledger,
-      kind: "paid",
+      kind,
     });
-    this.log(`claimA hash=${res.hash} ledger=${res.ledger}`);
-
-    this.stage = "claimedA";
+    this.log(`row ${row.id} ${kind} hash=${res.hash} ledger=${res.ledger}`);
     return res;
   }
 
+  async claimPaidRows() {
+    this._require("funded");
+    for (const row of this.rows.filter((candidate) => candidate.outcome === "paid")) {
+      await this._claim(row, row.demoKeypair, "paid");
+    }
+    this.stage = "claimedPaid";
+  }
+
+  // Backwards-compatible name for the original two-row flow.
+  async claimA() {
+    return this.claimPaidRows();
+  }
+
   async waitForCutoff() {
-    this._require("claimedA");
+    this._require("claimedPaid");
     const deadline = Date.now() + 300_000;
     while (true) {
       const { closedAtUnix } = await latestLedger(this.server);
@@ -148,35 +167,25 @@ export class Scenario {
         break;
       }
       if (Date.now() > deadline) {
-        throw new Error(
-          `Timeout waiting for cutoff; ${remaining}s remaining`,
-        );
+        throw new Error(`Timeout waiting for cutoff; ${remaining}s remaining`);
       }
       this.log(`waiting for cutoff: ${remaining}s remaining`);
       await sleep(3000);
     }
-
     this.stage = "cutoff";
     return { cutoffUnix: this.cutoffUnix };
   }
 
-  async reclaimB() {
+  async recoverRows() {
     this._require("cutoff");
-    const row = this.rows[1];
-    const res = await buildAndSubmit(this.server, this.treasury,
-      [Operation.claimClaimableBalance({ balanceId: row.balanceId })], "reclaimB");
-    this._addFee(1);
-    this.claims.push({
-      balanceId: row.balanceId,
-      claimant: this.treasury.publicKey(),
-      hash: res.hash,
-      ledger: res.ledger,
-      kind: "recovered",
-    });
-    this.log(`reclaimB hash=${res.hash} ledger=${res.ledger}`);
-
+    for (const row of this.rows.filter((candidate) => candidate.outcome === "recovered")) {
+      await this._claim(row, this.treasury, "recovered");
+    }
     this.stage = "done";
-    return res;
+  }
+
+  async reclaimB() {
+    return this.recoverRows();
   }
 
   receipt() {
@@ -186,7 +195,8 @@ export class Scenario {
       horizonUrl: HORIZON_URL,
       cutoffUnix: this.cutoffUnix,
       treasury: this.treasury.publicKey(),
-      rows: this.rows,
+      // Never let demo keypairs reach the receipt: public fields only.
+      rows: this.rows.map(({ demoKeypair, ...row }) => row),
       funding: this.funding,
       claims: this.claims,
       feesStroops: this.feesStroops,
@@ -199,9 +209,9 @@ export class Scenario {
   async runAll() {
     await this.setup();
     await this.fundBatch();
-    await this.claimA();
+    await this.claimPaidRows();
     await this.waitForCutoff();
-    await this.reclaimB();
+    await this.recoverRows();
     return this.receipt();
   }
 }
