@@ -1,0 +1,69 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Tests and demo smoke (local fixtures)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (clean)
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Demo smoke test
+        env:
+          PORT: "4173"
+        run: |
+          set -euo pipefail
+          npm run demo > /tmp/claim-close-demo.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fs "http://127.0.0.1:${PORT}/" -o /tmp/claim-close-home.html; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Demo server did not come up on port ${PORT}:" >&2
+              cat /tmp/claim-close-demo.log >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          grep -F "Claim Close" /tmp/claim-close-home.html > /dev/null
+          grep -F "Books balance" /tmp/claim-close-home.html > /dev/null
+          echo "Demo smoke passed."
+          kill "$server_pid" 2>/dev/null || true
+          trap - EXIT
+  live-verify:
+    name: Live Horizon verify (manual only, non-blocking)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies (clean)
+        run: npm ci
+      - name: Verify reference receipt against live Horizon
+        run: npm run verify
