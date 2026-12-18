@@ -159,6 +159,18 @@ h1.hero {
 .seg.active { outline: 3px solid rgba(255,255,255,0.85); outline-offset: -3px; }
 
 .open-line { font-size: 16px; margin: 0; }
+.open-line.bad { color: var(--amber); font-weight: 600; }
+.decision-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  border-top: 1px solid var(--hairline);
+  padding-top: 16px; margin-top: 4px;
+}
+.decision-text { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+.decision-text .why { color: var(--muted); font-weight: 500; }
+.decision-text.hold { color: var(--amber); }
+.decision-text.stop { color: var(--red); }
+.decision-text.go { color: var(--teal); }
 .open-line b { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .fee-note { font-size: 14px; color: var(--muted); margin: 0; }
 
@@ -323,7 +335,13 @@ hr.rule { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
   .checks { grid-template-columns: 1fr; }
   h1.hero { font-size: 30px; }
   .verdict { font-size: 28px; }
-  main { padding: 32px 0 56px; }
+  main { padding: 20px 0 56px; }
+  header.top { padding: 12px 0; }
+  h1.hero { margin-bottom: 8px; }
+  .subhead { font-size: 15px; margin-bottom: 20px; white-space: nowrap; }
+  .decision-row { flex-wrap: nowrap; padding-top: 14px; }
+  .decision-text { font-size: 16px; }
+  .decision-row .btn-primary { padding: 12px 16px; white-space: nowrap; }
   .row-amt { font-size: 22px; }
   .payout-row { gap: 10px; padding: 16px 2px; }
   .payout-row.highlight { padding-left: 12px; }
@@ -369,8 +387,8 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
 .seg:focus-visible { outline:3px solid var(--ink); outline-offset:-3px; }
 @media (max-width:720px){ details .kv{grid-template-columns:1fr;} .proof{padding:16px;} .check-big{font-size:22px;}
   .flow-head{flex-direction:column;gap:6px;} .flow-label{font-size:15px;}
-  .seg{padding:12px 14px;} .seg b{font-size:20px;white-space:normal;line-height:1.15;} .seg span{white-space:normal;line-height:1.35;}
-  .splitbar{height:auto;min-height:84px;} .chips{width:100%;}
+  .seg{padding:12px 14px;} .seg b{font-size:22px;white-space:nowrap;line-height:1.15;} .seg span{font-size:13px;white-space:nowrap;line-height:1.35;}
+  .splitbar{height:76px;min-height:76px;} .chips{width:100%;}
   .hero-row{flex-direction:column;align-items:flex-start;} .btn-row .btn-primary,.btn-row .btn-secondary{flex:1 1 auto;}
   .proof-top .row-amt{margin-left:0;} }
 
@@ -394,7 +412,7 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
     <button type="button" class="btn-secondary" data-restore>Restore original</button>
   </div>
   <h1 class="hero">Where did the 25 XLM go?</h1>
-  <p class="subhead">One payout round, funded as claimable balances on Stellar testnet. Every stroop is either paid, recovered, or still open — here is the whole picture.</p>
+  <p class="subhead">One payout round. Every stroop accounted for.</p>
 
   <div class="grid">
     <div class="flow-box">
@@ -405,21 +423,25 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
       <div class="split-wrap">
         <div class="splitbar" role="group" aria-label="How the 25 XLM split">
           <button type="button" class="seg seg-paid" id="seg-a" style="flex:60 1 0" aria-label="15 XLM paid to Recipient A, 60 percent. Highlight payout row A.">
-            <b id="seg-a-amt">15 XLM paid</b><span id="seg-a-sub">Recipient A · claimed before cutoff · 60%</span>
+            <b id="seg-a-amt">15 XLM</b><span id="seg-a-sub">Paid to A · 60%</span>
           </button>
           <button type="button" class="seg seg-rec" id="seg-b" style="flex:40 1 0" aria-label="10 XLM recovered by the treasury, 40 percent. Highlight payout row B.">
-            <b id="seg-b-amt">10 XLM recovered</b><span id="seg-b-sub">Treasury · after cutoff · 40%</span>
+            <b id="seg-b-amt">10 XLM</b><span id="seg-b-sub">Recovered · 40%</span>
           </button>
         </div>
       </div>
-      <div class="flow-foot">
-        <p class="open-line"><b id="open-amt">0 XLM</b> open — nothing left claimable</p>
+      <div class="decision-row">
+        <p class="decision-text hold" id="decision-text" aria-live="polite">Hold <span class="why">· Testnet evidence not checked</span></p>
+        <button type="button" class="btn-primary" data-goto="receipt">Open receipt →</button>
+      </div>
+      <div class="flow-foot" style="margin-top:14px">
+        <p class="open-line" id="open-line"><b id="open-amt">0 XLM</b> <span id="open-text">open — nothing left claimable</span></p>
         <p class="fee-note">600 stroops network fee sits outside this flow:<br>calculated demo fee, including setup, paid by submitters.</p>
       </div>
     </div>
 
-    <div class="timeline" aria-label="Claim window timeline">
-      <h2>Claim window</h2>
+    <div class="timeline" aria-label="Event order">
+      <h2>Event order</h2>
       <svg class="tl-svg" viewBox="0 0 360 200" role="img" aria-label="Timeline: funded, then Recipient A claimed before the cutoff line; after the cutoff the treasury recovered the unclaimed 10 XLM.">
         <line x1="24" y1="98" x2="336" y2="98" stroke="#D8CFBE" stroke-width="2"/>
         <line x1="208" y1="18" x2="208" y2="178" stroke="#B45309" stroke-width="2" stroke-dasharray="5 4"/>
@@ -427,16 +449,15 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
         <text x="208" y="192" text-anchor="middle" font-size="12.5" fill="#6B6259">15 Dec 2026 · 02:18 UTC</text>
         <circle cx="54" cy="98" r="7" fill="#1C1917"/>
         <text x="54" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#1C1917">Funded</text>
-        <text x="54" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">25 XLM</text>
-        <text x="54" y="143" text-anchor="middle" font-size="12.5" fill="#6B6259">6,255,471</text>
+        <text x="54" y="126" text-anchor="middle" font-size="13.5" fill="#6B6259">25 XLM</text>
         <circle cx="122" cy="98" r="7" fill="#0F766E"/>
         <text x="122" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#0F766E">Claimed</text>
-        <text x="122" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">A · 15 XLM</text>
-        <text x="122" y="141" text-anchor="middle" font-size="12.5" fill="#6B6259">before cutoff</text>
+        <text x="122" y="126" text-anchor="middle" font-size="13.5" fill="#6B6259">A · 15 XLM</text>
+        <text x="122" y="144" text-anchor="middle" font-size="13.5" fill="#6B6259">before cutoff</text>
         <circle cx="310" cy="98" r="7" fill="#2563EB"/>
         <text x="310" y="74" text-anchor="middle" font-size="14.5" font-weight="650" fill="#2563EB">Recovered</text>
-        <text x="310" y="126" text-anchor="middle" font-size="12.5" fill="#6B6259">B · 10 XLM</text>
-        <text x="310" y="141" text-anchor="middle" font-size="12.5" fill="#6B6259">ledger 6,255,489</text>
+        <text x="310" y="126" text-anchor="middle" font-size="13.5" fill="#6B6259">B · 10 XLM</text>
+        <text x="310" y="144" text-anchor="middle" font-size="13.5" fill="#6B6259">after cutoff</text>
       </svg>
       <p class="tl-note">Historical run, shown as it happened. After the cutoff the unclaimed balance became <strong>eligible</strong> for treasury recovery — recovery is a signed claim, <strong>not automatic</strong>.</p>
     </div>
@@ -445,7 +466,6 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
   <div class="rows-head">
     <h2>The two payouts</h2>
     <div class="btn-row">
-      <button type="button" class="btn-primary" data-goto="receipt">Open receipt</button>
       <button type="button" class="btn-secondary" id="btn-altered">Load altered example</button>
     </div>
   </div>
@@ -487,7 +507,7 @@ footer.foot { border-top:1px solid var(--hairline); padding:20px 0 36px; display
     <button type="button" class="btn-primary" id="btn-download">Download receipt (unverified)</button>
     <button type="button" class="btn-secondary" data-goto="console">Back to console</button>
   </div>
-  <p class="fineprint" style="margin-top:14px">Download exports JSON (<span class="mono">claim-close/receipt-export/v1</span>) with the receipt, both check results, and the operation references, so the closeout can be re-verified offline.</p>
+  <p class="fineprint" style="margin-top:14px">Download exports JSON (<span class="mono">claim-close/receipt-export/v1</span>) with the receipt, both check results, and the operation references, so a second person can recheck the arithmetic from the file and check the on-chain evidence against Horizon. The export is portable — it is not offline proof of chain state.</p>
 </section>
 </main>
 
@@ -612,11 +632,28 @@ function render() {
   const pctA = Math.round(Number(b.paid) / total * 100);
   $("seg-a").style.flex = pctA + " 1 0";
   $("seg-b").style.flex = (100 - pctA) + " 1 0";
-  $("seg-a-amt").textContent = formatXlm(b.paid) + " XLM paid";
-  $("seg-a-sub").textContent = "Recipient A · claimed before cutoff · " + pctA + "%";
-  $("seg-b-amt").textContent = formatXlm(b.recovered) + " XLM recovered";
-  $("seg-b-sub").textContent = "Treasury · after cutoff · " + (100 - pctA) + "%";
+  $("seg-a-amt").textContent = formatXlm(b.paid) + " XLM";
+  $("seg-a-sub").textContent = "Paid to A · " + pctA + "%";
+  $("seg-b-amt").textContent = formatXlm(b.recovered) + " XLM";
+  $("seg-b-sub").textContent = "Recovered · " + (100 - pctA) + "%";
   $("open-amt").textContent = formatXlm(b.open < 0n ? -b.open : b.open) + " XLM";
+  /* A reconciliation gap is not a claimable balance: never call it "open". */
+  $("open-text").textContent = b.open === 0n ? "open — nothing left claimable"
+    : b.open > 0n ? "unaccounted for · Do not close"
+    : "over-accounted · Do not close";
+  $("open-line").classList.toggle("bad", b.open !== 0n);
+  const dt = $("decision-text");
+  const decision = evidence.status === "mismatch"
+      ? ["stop", "Do not close", "Evidence mismatch"]
+    : altered || !b.ok
+      ? ["stop", "Do not close", "Books do not balance"]
+    : evidence.status === "verified"
+      ? ["go", "Ready to close", "Evidence verified"]
+    : evidence.status === "checking"
+      ? ["hold", "Hold", "Checking Stellar…"]
+      : ["hold", "Hold", "Testnet evidence not checked"];
+  dt.className = "decision-text " + decision[0];
+  dt.innerHTML = decision[1] + ' <span class="why">· ' + decision[2] + "</span>";
   $("seg-a").classList.toggle("active", highlighted === "A");
   $("seg-b").classList.toggle("active", highlighted === "B");
   /* console rows */
