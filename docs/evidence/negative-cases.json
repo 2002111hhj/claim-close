@@ -1,0 +1,197 @@
+{
+  "schema": "claim-close/negative-cases@1",
+  "network": "Test SDF Network ; September 2015",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "runId": "2026-12-18T20-05-12-885Z",
+  "startedAt": "2026-12-18T20:05:12.885Z",
+  "finishedAt": "2026-12-18T20:07:12.689Z",
+  "durationSeconds": 120,
+  "windowSeconds": 50,
+  "cutoffUnix": 1797624415,
+  "cutoffIso": "2026-12-18T20:06:55.000Z",
+  "accounts": {
+    "treasury": "GA63GNOH74UI7PTKLANAQFK3F3TCDT7OIMA2F67IRP6QB7CICJTS3B3A",
+    "recipientA": "GDYJEPBHTJ7I6DEFPQOPA2WWSMB7IOUPKLSZHFN7UTA6UCMHRHTQFNJD",
+    "recipientB": "GA4FEYPACWTKWIWL6MF4CHLO7E6A5OPWMP2QHPAMAZMXOMHQEIX6OZ4F",
+    "intruder": "GCP4XNS4KN3T4MHVEWWZH3DRLVK7VH75WOENCSUAUOJSDHM4KZPNE2LB"
+  },
+  "setup": {
+    "hash": "133a4c68e22f9b197ac602c3a4b326fec652dd09d6cea22b44831d3635f4e8b9",
+    "ledger": 6320142
+  },
+  "funding": {
+    "hash": "dbc9dc5a5e274b7e2b6c124d4c0bc87ee2029b14a252ab1cdf0401f47b3d667b",
+    "ledger": 6320143,
+    "amountsXlm": {
+      "recipientA": "15",
+      "recipientB": "10"
+    },
+    "balanceIds": {
+      "recipientA": "0000000043c690b575c24edb1f21d7a0e5b7d109aeabc1df1c3b07c62f7ff076ce1ad639",
+      "recipientB": "00000000d80a295862cc974fca09839a1b1f87545cfa7f1583ccbeb75efbd392cd5fce40"
+    }
+  },
+  "cases": [
+    {
+      "id": "a",
+      "label": "premature treasury reclaim of B balance before cutoff",
+      "expected": "rejected",
+      "actor": "GA63GNOH74UI7PTKLANAQFK3F3TCDT7OIMA2F67IRP6QB7CICJTS3B3A",
+      "balanceId": "00000000d80a295862cc974fca09839a1b1f87545cfa7f1583ccbeb75efbd392cd5fce40",
+      "ledgerTimeBeforeUnix": 1797624370,
+      "secondsToCutoffBefore": 45,
+      "actual": "rejected",
+      "pass": true,
+      "txHash": "7102c42d7b2b716c362dfdc1bae1bfba6e522ee21b9b120e671c078d01869857",
+      "ledger": 6320144,
+      "httpStatus": 400,
+      "resultCodes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_cannot_claim"
+        ]
+      },
+      "submittedAt": "2026-12-18T20:06:10.259Z",
+      "successfulOnChain": false
+    },
+    {
+      "id": "b",
+      "label": "wrong claimant: intruder claims B balance",
+      "expected": "rejected",
+      "actor": "GCP4XNS4KN3T4MHVEWWZH3DRLVK7VH75WOENCSUAUOJSDHM4KZPNE2LB",
+      "balanceId": "00000000d80a295862cc974fca09839a1b1f87545cfa7f1583ccbeb75efbd392cd5fce40",
+      "ledgerTimeBeforeUnix": 1797624375,
+      "secondsToCutoffBefore": 40,
+      "actual": "rejected",
+      "pass": true,
+      "txHash": "50b494986b6f947fac8d594b21b6a8d0e9b25f0b11ae86f60915befb570d1ffd",
+      "ledger": 6320145,
+      "httpStatus": 400,
+      "resultCodes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_cannot_claim"
+        ]
+      },
+      "submittedAt": "2026-12-18T20:06:17.476Z",
+      "successfulOnChain": false
+    },
+    {
+      "id": "c1",
+      "label": "recipient A claims 15 before cutoff",
+      "expected": "success",
+      "actor": "GDYJEPBHTJ7I6DEFPQOPA2WWSMB7IOUPKLSZHFN7UTA6UCMHRHTQFNJD",
+      "balanceId": "0000000043c690b575c24edb1f21d7a0e5b7d109aeabc1df1c3b07c62f7ff076ce1ad639",
+      "ledgerTimeBeforeUnix": 1797624380,
+      "secondsToCutoffBefore": 35,
+      "actual": "success",
+      "pass": true,
+      "txHash": "611606e104db74feab37115e53e83b2f12d6a7abdf7aa19e85e1aefa60647ed7",
+      "ledger": 6320146,
+      "httpStatus": 200,
+      "resultCodes": null,
+      "submittedAt": "2026-12-18T20:06:22.571Z",
+      "claimantBalanceBefore": "5.0000000",
+      "claimantBalanceAfter": "19.9999900"
+    },
+    {
+      "id": "c2",
+      "label": "double claim: recipient A claims same balance again",
+      "expected": "rejected",
+      "actor": "GDYJEPBHTJ7I6DEFPQOPA2WWSMB7IOUPKLSZHFN7UTA6UCMHRHTQFNJD",
+      "balanceId": "0000000043c690b575c24edb1f21d7a0e5b7d109aeabc1df1c3b07c62f7ff076ce1ad639",
+      "ledgerTimeBeforeUnix": 1797624385,
+      "secondsToCutoffBefore": 30,
+      "actual": "rejected",
+      "pass": true,
+      "txHash": "e55af220ef0ac6117299a1536719552c1db4bb9a65181c27812ac4a3c669f9ce",
+      "ledger": 6320147,
+      "httpStatus": 400,
+      "resultCodes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_does_not_exist"
+        ]
+      },
+      "submittedAt": "2026-12-18T20:06:25.289Z",
+      "successfulOnChain": false
+    },
+    {
+      "id": "d1",
+      "label": "late claim: recipient B claims after cutoff",
+      "expected": "rejected",
+      "actor": "GA4FEYPACWTKWIWL6MF4CHLO7E6A5OPWMP2QHPAMAZMXOMHQEIX6OZ4F",
+      "balanceId": "00000000d80a295862cc974fca09839a1b1f87545cfa7f1583ccbeb75efbd392cd5fce40",
+      "ledgerTimeBeforeUnix": 1797624415,
+      "secondsToCutoffBefore": 0,
+      "actual": "rejected",
+      "pass": true,
+      "txHash": "4f800d86f352b71a09bd2e738d47d7a89847e9b8331203fadf4b6c14a15e4686",
+      "ledger": 6320153,
+      "httpStatus": 400,
+      "resultCodes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_cannot_claim"
+        ]
+      },
+      "submittedAt": "2026-12-18T20:06:57.291Z",
+      "successfulOnChain": false
+    },
+    {
+      "id": "d2",
+      "label": "treasury recovers 10 after cutoff",
+      "expected": "success",
+      "actor": "GA63GNOH74UI7PTKLANAQFK3F3TCDT7OIMA2F67IRP6QB7CICJTS3B3A",
+      "balanceId": "00000000d80a295862cc974fca09839a1b1f87545cfa7f1583ccbeb75efbd392cd5fce40",
+      "ledgerTimeBeforeUnix": 1797624420,
+      "secondsToCutoffBefore": -5,
+      "actual": "success",
+      "pass": true,
+      "txHash": "74669b77d41764b427d0b3b50a2fe721956406c0d105e25fcc4f220ae7393bcf",
+      "ledger": 6320154,
+      "httpStatus": 200,
+      "resultCodes": null,
+      "submittedAt": "2026-12-18T20:07:02.379Z",
+      "claimantBalanceBefore": "9959.9999400",
+      "claimantBalanceAfter": "9969.9999300"
+    },
+    {
+      "id": "e",
+      "label": "insufficient funds: create claimable balance of 1000000 XLM",
+      "expected": "rejected",
+      "actor": "GA63GNOH74UI7PTKLANAQFK3F3TCDT7OIMA2F67IRP6QB7CICJTS3B3A",
+      "balanceId": null,
+      "ledgerTimeBeforeUnix": 1797624425,
+      "secondsToCutoffBefore": -10,
+      "actual": "rejected",
+      "pass": true,
+      "txHash": "aa602bc76cee3a16b6c39ebac52afd41195d86db9019223a5cdfb590b7f84c82",
+      "ledger": 6320155,
+      "httpStatus": 400,
+      "resultCodes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_underfunded"
+        ]
+      },
+      "submittedAt": "2026-12-18T20:07:05.374Z",
+      "successfulOnChain": false,
+      "requestedAmountXlm": "1000000",
+      "treasuryBalanceBeforeXlm": "9969.9999300",
+      "note": "Requested amount far exceeds treasury balance; a live claimable balance also locks a base reserve on top of its amount."
+    }
+  ],
+  "finalBalancesXlm": {
+    "treasury": "9969.9999200",
+    "recipientA": "19.9999800",
+    "recipientB": "4.9999900",
+    "intruder": "4.9999900"
+  },
+  "summary": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "allPassed": true
+  }
+}

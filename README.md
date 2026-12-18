@@ -83,7 +83,7 @@ npm run replay
 npm run negative
 ```
 
-`npm run negative` runs the rejection cases live on testnet with fresh identities: premature treasury reclaim, wrong claimant, double claim, late recipient claim, and an over-balance funding attempt must all be rejected by Horizon with result codes captured to `docs/evidence/negative-cases.json`; the valid claim and recovery in the same run must succeed. It takes about 90 seconds and exits nonzero if any expectation fails. Over-balance here means requesting a claimable balance larger than the treasury's spendable balance — that is, the treasury balance minus base reserves locked per live claimable balance and fees; case e requests 1,000,000 XLM from a ~10,000 XLM treasury. Live evidence status for the negative cases: script ready, live run pending — it has not been run yet.
+`npm run negative` runs the rejection cases live on testnet with fresh identities: premature treasury reclaim, wrong claimant, double claim, late recipient claim, and an over-balance funding attempt must all be rejected by Horizon with result codes captured to `docs/evidence/negative-cases.json`; the valid claim and recovery in the same run must succeed. It takes about 90 seconds and exits nonzero if any expectation fails. Over-balance here means requesting a claimable balance larger than the treasury's spendable balance — that is, the treasury balance minus base reserves locked per live claimable balance and fees; case e requests 1,000,000 XLM from a ~10,000 XLM treasury. Live evidence status for the negative cases: run live on 2026-12-19, 7/7 cases passed (5 rejections with Horizon result codes, valid claim and recovery succeeded); full record in `docs/evidence/negative-cases.json`.
 
 `npm test` runs the receipt, operator-view reconciliation (including tamper cases), demo-server, and evidence-verification regression tests (for example: totals balance but an operation is mismatched, and evidence verification must fail). Test output is published in `docs/evidence/unit-tests.txt`.
 
@@ -109,7 +109,7 @@ Claimable balances are native, so the batch needs no custom contract. Time predi
 - Browser operator view: done. `npm run demo` serves `public/index.html`, the closeout receipt with an editable tamper check and live Horizon lookups. Screenshots are in `docs/proof/`.
 - Evidence verification (`npm run verify`): done; checks both states and exits nonzero unless both pass.
 - Demo video: `docs/proof/claim-close-demo.mp4` (90s, captioned, muted-readable). Screenshots in `docs/proof/`.
-- Negative live evidence: script ready, live run pending.
+- Negative live evidence: `docs/evidence/negative-cases.json` (2026-12-19 run, 7/7 passed).
 - Not yet done: the DoraHacks BUIDL submission itself.
 
 ## Limits
