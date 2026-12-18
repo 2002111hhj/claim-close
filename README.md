@@ -119,3 +119,7 @@ Claimable balances are native, so the batch needs no custom contract. Time predi
 - Fixed two-row scenario.
 - Test XLM only.
 - Horizon history may be pruned after network resets. `npm run replay` mints fresh proof each time.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
