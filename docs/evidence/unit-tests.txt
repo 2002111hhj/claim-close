@@ -1,0 +1,43 @@
+# Claim Close unit tests
+# date: 2026-12-18T19:06:27Z  node: v24.22.1  command: npm test
+# Run against this source tree; re-run npm test to reproduce.
+
+
+✔ demo server serves the operator view and refuses traversal (728.650334ms)
+✔ full matching evidence verifies (16.809987ms)
+✔ REGRESSION: books balance but claim op balance_id differs -> mismatch (0.856225ms)
+✔ claim operation claimant is an attacker -> mismatch (0.665479ms)
+✔ funding operation amount wrong -> mismatch (6.250795ms)
+✔ paid claim created_at after cutoff -> mismatch (0.854483ms)
+✔ recovered claim created_at before cutoff -> mismatch (68.270016ms)
+✔ fetched claim entry null -> unverified (2.212732ms)
+✔ wrong network passphrase -> mismatch (3.278653ms)
+✔ funding claimant predicate abs_before_epoch wrong -> mismatch (3.724472ms)
+✔ row status claimable -> unverified (0.611138ms)
+✔ fetchEvidence with stub fetch serving fixture JSON -> verified (7.219348ms)
+✔ fetchEvidence with 404 for claim tx -> unverified (9.858511ms)
+✔ parseHorizonAmount handles decimals and rejects bad input (70.714556ms)
+✔ receipt without funding stays unverified even with matching claims (0.468303ms)
+✔ missing network passphrase stays unverified, never verified (0.235463ms)
+✔ full closeout reconciles 25 = 15 paid + 10 recovered, fees separate (11.607447ms)
+✔ mismatched claimant does not mark a row paid (0.738869ms)
+✔ unknown balanceId and duplicate claims are rejected (0.398248ms)
+✔ without funding rows are unverified and funded is zero (0.275283ms)
+✔ reference receipt reconciles in the operator view model (7.545859ms)
+✔ tampering with a row amount breaks reconciliation (0.692119ms)
+✔ inflating a row amount breaks reconciliation the other way (0.296785ms)
+✔ flipping paid to recovered fails on claimant, not just totals (3.619414ms)
+✔ flipping recovered to paid fails on claimant (5.930193ms)
+✔ claimable or unverified rows leave the batch open (0.429604ms)
+✔ invalid amounts are rejected, never silently zeroed (0.359259ms)
+✔ amount parsing is exact at stroop precision (0.19993ms)
+✔ embedded page data matches the evidence receipt (186.173067ms)
+✔ page separates books balance from testnet evidence, fee labelled with setup (33.531151ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6697.868527

@@ -54,6 +54,14 @@
     "fees": "0.00006"
   },
   "reconciled": true,
+  "booksBalance": true,
+  "evidence": {
+    "status": "unverified",
+    "problems": [
+      "missing: static artifact; run npm run verify to check against Horizon"
+    ]
+  },
+  "feesNote": "calculated demo fee, including setup (BASE_FEE x operations, incl. account creation); reported separately from principal",
   "rejectedClaims": [],
   "verification": {
     "ok": true,

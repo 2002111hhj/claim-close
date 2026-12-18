@@ -1,10 +1,25 @@
 import { Scenario } from "../src/scenario.mjs";
+import { fetchEvidence, verifyEvidence } from "../src/evidence.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 
 async function main() {
   const windowSeconds = Number(process.env.CLAIM_WINDOW_SECONDS ?? 90);
   const scenario = new Scenario({ windowSeconds });
   const receipt = await scenario.runAll();
+
+  // Books balancing is not on-chain proof: fetch the funding/claim
+  // operations back from Horizon and bind them to the receipt before
+  // claiming success. Missing evidence stays Unverified and fails the run.
+  const fetched = await fetchEvidence(receipt, { attempts: 5 });
+  const evidence = verifyEvidence(receipt, fetched);
+  receipt.evidence = {
+    status: evidence.status,
+    problems: evidence.problems,
+    checkedAt: new Date().toISOString(),
+  };
+  console.log(`Books balance: ${receipt.booksBalance ? "yes" : "NO"}`);
+  console.log(`Testnet evidence: ${evidence.status}`);
+  for (const p of evidence.problems) console.log(`  - ${p}`);
 
   console.log(JSON.stringify(receipt, null, 2));
 
@@ -22,7 +37,7 @@ async function main() {
     console.log(`https://horizon-testnet.stellar.org/transactions/${hash}`);
   }
 
-  if (receipt.reconciled && receipt.verification?.ok) {
+  if (receipt.booksBalance && receipt.verification?.ok && receipt.evidence.status === "verified") {
     process.exit(0);
   }
 

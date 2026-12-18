@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Close — batch closeout receipt</title>
+<style>
+  :root {
+    --ink: #1a1d21;
+    --muted: #5b6470;
+    --line: #e3e5e0;
+    --panel: #ffffff;
+    --page: #f6f6f3;
+    --accent: #166e4f;
+    --accent-soft: #e7f2ec;
+    --recovered: #8a6d1f;
+    --recovered-soft: #f5eeda;
+    --bad: #b42318;
+    --bad-soft: #fdecea;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 24px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 8px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 18px; margin: 0 0 24px; max-width: 760px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 16px; font-weight: 650; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft);
+  }
+  .badge.fail { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+  .badge.unknown { border-color: #b9bcb4; color: var(--muted); background: #eeeeea; }
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 28px; margin-bottom: 20px;
+  }
+  .equation { font-size: 22px; margin: 0 0 20px; }
+  .equation strong { font-size: 26px; }
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .total { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fcfcfa; }
+  .total .label { color: var(--muted); font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .total .value { font-size: 46px; line-height: 1.05; font-weight: 720; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .total .unit { font-size: 18px; font-weight: 600; color: var(--muted); }
+  .total.paid .value { color: var(--accent); }
+  .total.recovered .value { color: var(--recovered); }
+  .total.outstanding.bad .value { color: var(--bad); }
+  .bar { display: flex; height: 44px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #eee; }
+  .bar .seg-paid { background: var(--accent); }
+  .bar .seg-recovered { background: #d9b84a; }
+  .bar .seg-outstanding { background: repeating-linear-gradient(45deg, #f3c6c1, #f3c6c1 8px, #fdecea 8px, #fdecea 16px); }
+  .bar .seg-gap { background: repeating-linear-gradient(45deg, #d8d8d2, #d8d8d2 8px, #f0f0ea 8px, #f0f0ea 16px); }
+  .bar-legend { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; font-size: 16px; color: var(--muted); }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .verdict { margin-top: 20px; padding: 16px 20px; border-radius: 12px; font-size: 18px; }
+  .verdict.ok { background: var(--accent-soft); color: #0d4d35; }
+  .verdict.fail { background: var(--bad-soft); color: #7a1a12; }
+  .verdict ul { margin: 8px 0 0; padding-left: 22px; }
+  h2 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .hint { color: var(--muted); margin: 0 0 20px; max-width: 820px; }
+  .who { font-weight: 680; font-size: 20px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; color: var(--muted); word-break: break-all; }
+  .card label { display: block; color: var(--muted); font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  input[type="text"], select {
+    font: inherit; font-size: 18px; padding: 8px 10px; width: 100%;
+    border: 1px solid #c9cdc6; border-radius: 8px; background: #fff; color: var(--ink);
+  }
+  input[type="text"] { font-variant-numeric: tabular-nums; }
+  input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #9fd3ba; outline-offset: 1px; }
+  a { color: var(--accent); font-weight: 600; }
+  .txline { margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; min-width: 0; }
+  .nowrap { white-space: nowrap; }
+  .verify-state { font-size: 16px; color: var(--muted); }
+  .verify-state.good { color: var(--accent); font-weight: 650; }
+  .verify-state.bad { color: var(--bad); font-weight: 650; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  button {
+    font: inherit; font-size: 17px; font-weight: 650; cursor: pointer;
+    padding: 10px 20px; border-radius: 10px; border: 1px solid var(--ink);
+    background: var(--ink); color: #fff;
+  }
+  button.secondary { background: #fff; color: var(--ink); border-color: #c9cdc6; }
+  button:hover { opacity: 0.88; }
+  .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 40px; }
+  .fact { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .fact dt { color: var(--muted); font-weight: 600; }
+  .fact dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: var(--muted); margin: 16px 0 0; }
+  footer { color: var(--muted); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: #fcfcfa;
+  min-width: 0;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-top .who {
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.status-badge {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  line-height: 1.35;
+}
+
+.status-badge.is-paid {
+  background: #e7f2ec;
+  color: #166e4f;
+  border-color: #166e4f;
+}
+
+.status-badge.is-recovered {
+  background: #f5eeda;
+  color: #7a5f18;
+  border-color: #c9a94e;
+}
+
+.status-badge.is-claimable {
+  background: #e8effc;
+  color: #1d4fa1;
+  border-color: #1d4fa1;
+}
+
+.status-badge.is-unverified {
+  background: #eeeeea;
+  color: #5b6470;
+  border-color: #b9bcb4;
+}
+
+.amount-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+input.amount-big {
+  font-size: 40px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+input.amount-big:hover,
+input.amount-big:focus {
+  border-color: #c9cdc6;
+  background: #fff;
+}
+
+.amount-unit {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+
+.amount-bar {
+  height: 14px;
+  background: #eee;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  margin: 10px 0 4px;
+}
+
+.amount-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px 0 0 6px;
+  transition: width 0.2s ease;
+}
+
+.amount-bar-fill.fill-recovered {
+  background: #d9b84a;
+}
+
+.amount-bar-fill.fill-claimable {
+  background: #2f6fd0;
+}
+
+.amount-bar-fill.fill-unverified {
+  background: #b9bcb4;
+}
+
+.amount-bar-note {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.card-meta {
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-meta .meta-label,
+.card-meta label {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.card-meta .meta-value {
+  font-size: 16px;
+  color: var(--ink);
+  min-width: 0;
+  word-break: break-word;
+}
+
+.card-meta select {
+  font-size: 17px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card .mono {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.timeline {
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.timeline-track {
+  position: relative;
+  height: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #e7f2ec;
+  overflow: visible;
+  display: flex;
+}
+
+.tl-open {
+  background: var(--accent);
+  border-radius: 7px 0 0 7px;
+}
+
+.tl-closed {
+  background: #d9b84a;
+  border-radius: 0 7px 7px 0;
+}
+
+.timeline-points {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.tl-point {
+  font-size: 16px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tl-point .tl-label {
+  font-weight: 700;
+  display: block;
+}
+
+.tl-point .tl-time {
+  color: var(--muted);
+  font-size: 15px;
+  display: block;
+}
+
+.tl-point.is-middle {
+  text-align: center;
+}
+
+.tl-point.is-last {
+  text-align: right;
+}
+
+.window-state {
+  font-size: 18px;
+  font-weight: 650;
+  margin: 14px 0 0;
+}
+
+@media (max-width: 820px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  input.amount-big {
+    font-size: 36px;
+  }
+
+  .timeline-points {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tl-point {
+    width: 100%;
+    text-align: left !important;
+    flex: none;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .card-top .who {
+    font-size: 19px;
+  }
+}
+  .amount-bar-fill.fill-paid { background: var(--accent); }
+  .card-top .recipient { display: block; margin-top: 2px; }
+  .card .amount-label { margin-top: 16px; }
+  .verify-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+  .tl-point { flex: 1 1 0; }
+
+  @media (max-width: 820px) {
+    .wrap { padding: 24px 16px 44px; }
+    h1 { font-size: 29px; }
+    .panel { padding: 20px; }
+    .totals { grid-template-columns: repeat(2, 1fr); }
+    .total .value { font-size: 38px; }
+    .facts { grid-template-columns: 1fr; }
+    .fact { flex-direction: column; gap: 2px; }
+    .fact dd { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Claim Close</h1>
+    <span class="badges">
+      <span class="badge" id="badge-books">Books balance</span>
+      <span class="badge unknown" id="badge-evidence">Testnet evidence: Unverified</span>
+    </span>
+  </header>
+  <p class="sub">Close a bounty round without chasing leftovers: fund the batch once on Stellar, recipients claim before the cutoff, and unclaimed rows become eligible for treasury recovery at expiry. This page is the closeout receipt — the handoff artifact for the round — from the reference run of 2026-12-15.</p>
+
+  <section class="panel" aria-label="Batch totals">
+    <p class="equation" id="equation"></p>
+    <div class="totals">
+      <div class="total"><div class="label">Funded</div><div class="value"><span id="t-funded">25</span> <span class="unit">XLM</span></div></div>
+      <div class="total paid"><div class="label">Paid to recipients</div><div class="value"><span id="t-paid">15</span> <span class="unit">XLM</span></div></div>
+      <div class="total recovered"><div class="label">Recovered by treasury</div><div class="value"><span id="t-recovered">10</span> <span class="unit">XLM</span></div></div>
+      <div class="total outstanding" id="outstanding-card"><div class="label">Still outstanding</div><div class="value"><span id="t-outstanding">0</span> <span class="unit">XLM</span></div></div>
+    </div>
+    <div class="bar" id="bar" role="img" aria-label="Funded amount split into paid, recovered, and outstanding"></div>
+    <div class="bar-legend" id="bar-legend"></div>
+    <div class="verdict ok" id="verdict" role="status"></div>
+    <p class="note">Two separate checks. <strong>Books balance</strong> means this receipt's own arithmetic closes. <strong>Testnet evidence verified</strong> means the funding and claim operations were fetched from Horizon and match this receipt — network, balance IDs, claimants, amounts, and ledger times against the cutoff. One never implies the other.</p>
+    <div class="actions">
+      <button type="button" id="check-all">Check evidence on Horizon</button>
+      <span class="verify-state" id="evidence-state">Not checked yet — evidence is Unverified until Horizon confirms it.</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Claim window">
+    <h2>Claim window</h2>
+    <p class="hint">Recipients could claim until the cutoff. At expiry an unclaimed row becomes eligible for recovery — it does not move on its own; the treasury submits the recovery claim, as it did here.</p>
+    <div id="timeline"></div>
+  </section>
+
+  <section class="panel" aria-label="Payout rows">
+    <h2>Rows</h2>
+    <p class="hint">Try to break it: change an amount or a status and the reconciliation above fails on the spot, because the rows no longer add up to the funded 25 XLM, or the status no longer matches who actually claimed on-chain. Reset puts the receipt back.</p>
+    <div id="rows"></div>
+    <div class="actions">
+      <button type="button" class="secondary" id="tamper">Show a failing example</button>
+      <button type="button" id="reset">Reset to receipt</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Funding and fees">
+    <h2>Funding, cutoff, fees</h2>
+    <dl class="facts" id="facts"></dl>
+    <p class="note">The fee figure is the calculated demo fee, including setup: BASE_FEE × operations across account creation, funding, claim, and recovery. Fees are paid by the submitting accounts, reported separately, and never taken out of the 25 XLM funded for recipients, so the closeout equation above is principal only.</p>
+    <p class="note">Every transaction links to Horizon, the public Stellar API. “Check on Horizon” fetches that transaction's operations and binds them to this receipt (balance ID, claimant, amount, ledger time vs cutoff); if Horizon cannot be reached, the state stays Unverified instead of guessing.</p>
+  </section>
+
+  <footer>
+    <span>Built by AZU</span>
+    <span>Stellar testnet, test XLM only</span>
+    <span>Receipt source: docs/evidence/receipt.json</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+// Reference-run receipt, copied from docs/evidence/receipt.json (2026-12-15).
+// test/view-model.test.mjs fails if these values drift from that file.
+const RECEIPT = {
+  horizonUrl: "https://horizon-testnet.stellar.org",
+  network: "Test SDF Network ; September 2015",
+  cutoff: "2026-12-15T02:18:08.000Z",
+  cutoffUnix: 1797301088,
+  treasury: "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN",
+  funding: { hash: "d9d52f3a4e9f34d9aa5e8cfef80daaac07491fd8143e7e0f9eb3381c1412474e", ledger: 6255471 },
+  feesStroops: "600",
+  fundedStroops: "250000000",
+  rows: [
+    {
+      id: "A", label: "Recipient A",
+      recipient: "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP",
+      amount: "15",
+      balanceId: "0000000043666e57e1e38e9472f2019d1902b65733067cd758c1acb3c860d41d23bf9ab6",
+      status: "paid",
+      claim: { hash: "2d43ba4479641ebcefca1d30fd226851e7da194b4c9e33b2134f4b28a96fa620", ledger: 6255472, claimant: "GBDCG67PG4OXF5KXXA27AKSIIBRNGD427XNA37FGJO6F6E2OZRWEHSGP" }
+    },
+    {
+      id: "B", label: "Recipient B",
+      recipient: "GANVZOZZ3BIAVUFAVAKZITNG23NUJCTEJOYB4ZCWKM5LCK7GAFAJ5Q5C",
+      amount: "10",
+      balanceId: "000000008d0142d5b40a93e8a188bd2b1324d287479045ede5644b76acab1c534b2d95b0",
+      status: "recovered",
+      claim: { hash: "6a97620e4f6f81ba275f66e505d33ac8a02fdc6d0aaa69a273aefb7f7d0ce4ba", ledger: 6255489, claimant: "GCSY3DOTSSQU7CSWSB4T7GWCUNIUYIZUNO2VQOOMMUK252NV7EJGM3VN" }
+    }
+  ]
+};
+
+// Same algorithm as src/view-model.mjs, inlined so this page is one file.
+function parseXlmToStroops(value) {
+  const s = String(value == null ? "" : value).trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const parts = s.split(".");
+  const frac = parts[1] || "";
+  if (frac.length > 7) return null;
+  return BigInt(parts[0]) * 10000000n + BigInt(frac.padEnd(7, "0"));
+}
+function formatXlm(stroops) {
+  const v = BigInt(stroops);
+  const negative = v < 0n;
+  const abs = negative ? -v : v;
+  const whole = abs / 10000000n;
+  const frac = (abs % 10000000n).toString().padStart(7, "0").replace(/0+$/, "");
+  const out = frac ? whole + "." + frac : String(whole);
+  return negative ? "-" + out : out;
+}
+function reconcileView(rows, fundedStroops, treasury) {
+  const problems = [];
+  let paid = 0n, recovered = 0n, outstanding = 0n;
+  for (const row of rows) {
+    const amount = parseXlmToStroops(row.amount);
+    if (amount === null || amount <= 0n) {
+      problems.push(row.label + ": amount \"" + row.amount + "\" is not a positive XLM amount.");
+      continue;
+    }
+    if (row.status === "paid") {
+      paid += amount;
+      if (!row.claim || !row.claim.hash) problems.push(row.label + ": marked paid but has no claim transaction.");
+      else if (row.claim.claimant !== row.recipient) problems.push(row.label + ": marked paid but the claim transaction claimant is not the recipient.");
+    } else if (row.status === "recovered") {
+      recovered += amount;
+      if (!row.claim || !row.claim.hash) problems.push(row.label + ": marked recovered but has no claim transaction.");
+      else if (row.claim.claimant !== treasury) problems.push(row.label + ": marked recovered but the claim transaction claimant is not the treasury.");
+    } else if (row.status === "claimable") {
+      outstanding += amount;
+    } else if (row.status === "unverified") {
+      outstanding += amount;
+      problems.push(row.label + ": status is unverified, so the batch is not closed.");
+    } else {
+      problems.push(row.label + ": unknown status \"" + row.status + "\".");
+    }
+  }
+  const accounted = paid + recovered + outstanding;
+  if (accounted !== fundedStroops) {
+    problems.push("Rows add up to " + formatXlm(accounted) + " XLM, but " + formatXlm(fundedStroops) +
+      " XLM was funded (difference " + formatXlm(accounted - fundedStroops) + " XLM).");
+  }
+  if (outstanding !== 0n) {
+    problems.push(formatXlm(outstanding) + " XLM is still outstanding, so the batch is not closed.");
+  }
+  return { ok: problems.length === 0, problems, paid, recovered, outstanding };
+}
+
+const trunc = (s, head, tail) => s.length > head + tail + 1 ? s.slice(0, head) + "…" + s.slice(-tail) : s;
+const horizonTx = (hash) => RECEIPT.horizonUrl + "/transactions/" + hash;
+const $ = (id) => document.getElementById(id);
+
+let state = RECEIPT.rows.map((r) => ({ amount: r.amount, status: r.status }));
+
+const STATUS_LABEL = { paid: "Paid", recovered: "Recovered", claimable: "Claimable", unverified: "Unverified" };
+const STATUSES = ["paid", "recovered", "claimable", "unverified"];
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function amountBarPct(amountStr) {
+  const stroops = parseXlmToStroops(amountStr);
+  if (stroops === null || stroops <= 0n) return 0;
+  const funded = BigInt(RECEIPT.fundedStroops);
+  const pct = Number((stroops * 10000n) / funded) / 100;
+  return Math.min(100, Math.max(0, pct));
+}
+function barNote(amountStr) {
+  const stroops = parseXlmToStroops(amountStr);
+  if (stroops === null || stroops <= 0n) return "Enter a positive amount";
+  return formatXlm(stroops) + " of " + formatXlm(BigInt(RECEIPT.fundedStroops)) +
+    " XLM funded (" + amountBarPct(amountStr) + "%)";
+}
+// Sync badge + amount bar with the edited state, without re-rendering the
+// card, so typing in the amount input never loses focus.
+function syncCard(i) {
+  const r = RECEIPT.rows[i];
+  const badge = $("badge-" + r.id);
+  badge.className = "status-badge is-" + state[i].status;
+  badge.textContent = STATUS_LABEL[state[i].status] || state[i].status;
+  const fill = $("barfill-" + r.id);
+  fill.className = "amount-bar-fill fill-" + state[i].status;
+  fill.style.width = amountBarPct(state[i].amount) + "%";
+  $("barnote-" + r.id).textContent = barNote(state[i].amount);
+}
+
+function renderRows() {
+  $("rows").innerHTML = '<div class="cards">' + RECEIPT.rows.map((r, i) => `
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="who">${r.label}</div>
+          <span class="mono recipient" title="${r.recipient}">${trunc(r.recipient, 8, 6)}</span>
+        </div>
+        <span class="status-badge is-${state[i].status}" id="badge-${r.id}">${STATUS_LABEL[state[i].status]}</span>
+      </div>
+      <label class="amount-label" for="amount-${r.id}">Amount</label>
+      <div class="amount-wrap">
+        <input type="text" inputmode="decimal" class="amount-big" id="amount-${r.id}" data-row="${i}" value="${esc(state[i].amount)}" aria-label="${r.label} amount in XLM">
+        <span class="amount-unit">XLM</span>
+      </div>
+      <div class="amount-bar" role="img" aria-label="${r.label} share of the funded amount">
+        <div class="amount-bar-fill fill-${state[i].status}" id="barfill-${r.id}" style="width:${amountBarPct(state[i].amount)}%"></div>
+      </div>
+      <div class="amount-bar-note" id="barnote-${r.id}">${barNote(state[i].amount)}</div>
+      <div class="card-meta">
+        <div>
+          <span class="meta-label">Claimable balance ID</span>
+          <span class="mono" title="${r.balanceId}">${trunc(r.balanceId, 12, 8)}</span>
+        </div>
+        <div>
+          <label for="status-${r.id}">Status</label>
+          <select id="status-${r.id}" data-row="${i}" aria-label="${r.label} status">
+            ${STATUSES.map((st) => `<option value="${st}"${state[i].status === st ? " selected" : ""}>${STATUS_LABEL[st]}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <span class="meta-label">Claim transaction</span>
+          <div class="txline">
+            <a href="${horizonTx(r.claim.hash)}" target="_blank" rel="noopener" title="${r.claim.hash}">${trunc(r.claim.hash, 10, 8)}</a>
+            <span class="mono">ledger ${r.claim.ledger}</span>
+          </div>
+          <div class="verify-line">
+            <button type="button" class="secondary" data-verify="${r.claim.hash}" style="padding:4px 12px;font-size:16px">Check on Horizon</button>
+            <span class="verify-state" id="verify-${r.claim.hash}">Not checked yet</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join("") + "</div>";
+
+  document.querySelectorAll("input[data-row]").forEach((el) => {
+    el.addEventListener("input", () => {
+      const i = Number(el.dataset.row);
+      state[i].amount = el.value;
+      syncCard(i);
+      renderTotals();
+      resetEvidence();
+    });
+  });
+  document.querySelectorAll("select[data-row]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const i = Number(el.dataset.row);
+      state[i].status = el.value;
+      syncCard(i);
+      renderTotals();
+      resetEvidence();
+    });
+  });
+  document.querySelectorAll("#rows button[data-verify]").forEach((el) => {
+    el.addEventListener("click", () => checkOnHorizon(el.dataset.verify));
+  });
+}
+
+// Historical reference run: the window is shown as it closed, with no
+// live countdown faked onto a receipt from 2026-12-15.
+function renderTimeline() {
+  const sum = (status) => RECEIPT.rows
+    .filter((r) => r.status === status)
+    .reduce((acc, r) => acc + parseXlmToStroops(r.amount), 0n);
+  const paid = formatXlm(sum("paid"));
+  const recovered = formatXlm(sum("recovered"));
+  const funded = formatXlm(BigInt(RECEIPT.fundedStroops));
+  const cutoff = RECEIPT.cutoff.replace("T", " ").replace(/\.\d{3}Z$/, " UTC");
+  const date = RECEIPT.cutoff.slice(0, 10);
+  $("timeline").innerHTML = `
+    <div class="timeline">
+      <div class="timeline-track" role="img" aria-label="Claim window from funding to the cutoff, then recovery of the unclaimed remainder">
+        <div class="tl-open" style="width:62%"></div>
+        <div class="tl-closed" style="width:38%"></div>
+      </div>
+      <div class="timeline-points">
+        <div class="tl-point">
+          <span class="tl-label">Funded</span>
+          <span class="tl-time">${funded} XLM in claimable balances, ledger ${RECEIPT.funding.ledger}</span>
+        </div>
+        <div class="tl-point is-middle">
+          <span class="tl-label">Claim cutoff</span>
+          <span class="tl-time">${cutoff}</span>
+        </div>
+        <div class="tl-point is-last">
+          <span class="tl-label">Recovered</span>
+          <span class="tl-time">${recovered} XLM back to treasury after cutoff</span>
+        </div>
+      </div>
+      <p class="window-state">Window closed \u2014 recovered after cutoff. Recipients claimed ${paid} XLM before the cutoff; the unclaimed ${recovered} XLM returned to the treasury.</p>
+      <p class="amount-bar-note">Reference run of ${date}, shown as history. There is no live countdown on this receipt.</p>
+    </div>`;
+}
+
+function renderTotals() {
+  const rows = RECEIPT.rows.map((r, i) => ({ ...r, amount: state[i].amount, status: state[i].status }));
+  const funded = BigInt(RECEIPT.fundedStroops);
+  const result = reconcileView(rows, funded, RECEIPT.treasury);
+
+  $("t-funded").textContent = formatXlm(funded);
+  $("t-paid").textContent = formatXlm(result.paid);
+  $("t-recovered").textContent = formatXlm(result.recovered);
+  $("t-outstanding").textContent = formatXlm(result.outstanding);
+  $("outstanding-card").classList.toggle("bad", result.outstanding !== 0n);
+  $("equation").innerHTML =
+    "<strong>" + formatXlm(funded) + " funded</strong> = " +
+    formatXlm(result.paid) + " paid + " + formatXlm(result.recovered) +
+    " recovered + " + formatXlm(result.outstanding) + " outstanding";
+
+  const accounted = result.paid + result.recovered + result.outstanding;
+  const scale = accounted > funded ? accounted : funded;
+  const pct = (v) => scale === 0n ? 0 : Number((v * 10000n) / scale) / 100;
+  const gap = funded > accounted ? funded - accounted : 0n;
+  $("bar").innerHTML =
+    `<div class="seg-paid" style="width:${pct(result.paid)}%"></div>` +
+    `<div class="seg-recovered" style="width:${pct(result.recovered)}%"></div>` +
+    `<div class="seg-outstanding" style="width:${pct(result.outstanding)}%"></div>` +
+    (gap > 0n ? `<div class="seg-gap" style="width:${pct(gap)}%"></div>` : "");
+  $("bar-legend").innerHTML =
+    `<span><span class="dot" style="background:var(--accent)"></span>Paid ${formatXlm(result.paid)} XLM</span>` +
+    `<span><span class="dot" style="background:#d9b84a"></span>Recovered ${formatXlm(result.recovered)} XLM</span>` +
+    `<span><span class="dot" style="background:#f3c6c1"></span>Outstanding ${formatXlm(result.outstanding)} XLM</span>` +
+    (gap > 0n ? `<span><span class="dot" style="background:#d8d8d2"></span>Unaccounted ${formatXlm(gap)} XLM</span>` : "");
+
+  const badge = $("badge-books");
+  const verdict = $("verdict");
+  if (result.ok) {
+    badge.textContent = "Books balance";
+    badge.classList.remove("fail");
+    verdict.className = "verdict ok";
+    verdict.textContent = "Books balance: every funded stroop is accounted for on this receipt — paid to a recipient or recovered by the treasury. That is arithmetic, not on-chain proof; use “Check evidence on Horizon” for the second check.";
+  } else {
+    badge.textContent = "Books do not balance";
+    badge.classList.add("fail");
+    verdict.className = "verdict fail";
+    verdict.innerHTML = "<strong>Books do not balance.</strong><ul>" +
+      result.problems.map((p) => "<li>" + p.replace(/</g, "&lt;") + "</li>").join("") + "</ul>";
+  }
+}
+
+function renderFacts() {
+  const cutoff = new Date(RECEIPT.cutoff);
+  $("facts").innerHTML = `
+    <div class="fact"><dt>Funding transaction</dt><dd>
+      <a href="${horizonTx(RECEIPT.funding.hash)}" target="_blank" rel="noopener" title="${RECEIPT.funding.hash}">${trunc(RECEIPT.funding.hash, 8, 6)}</a>
+      <span class="mono nowrap">ledger ${RECEIPT.funding.ledger}</span><br>
+      <button type="button" class="secondary" data-verify="${RECEIPT.funding.hash}" style="padding:4px 12px;font-size:16px">Check on Horizon</button>
+      <span class="verify-state" id="verify-${RECEIPT.funding.hash}">Not checked yet</span>
+    </dd></div>
+    <div class="fact"><dt>Claim cutoff</dt><dd>${cutoff.toISOString().replace("T", " ").replace(".000Z", " UTC")}</dd></div>
+    <div class="fact"><dt>Treasury</dt><dd class="mono" title="${RECEIPT.treasury}">${trunc(RECEIPT.treasury, 8, 6)}</dd></div>
+    <div class="fact"><dt>Network</dt><dd>Stellar testnet</dd></div>
+    <div class="fact"><dt>Calculated demo fee, including setup</dt><dd>${RECEIPT.feesStroops} stroops = ${formatXlm(BigInt(RECEIPT.feesStroops))} XLM</dd></div>
+    <div class="fact"><dt>Rows in batch</dt><dd>${RECEIPT.rows.length}</dd></div>`;
+  document.querySelectorAll("#facts button[data-verify]").forEach((el) => {
+    el.addEventListener("click", () => checkOnHorizon(el.dataset.verify));
+  });
+}
+
+// Evidence verification, same rules as src/evidence.mjs, inlined so this
+// page stays one file. Missing evidence is Unverified; contradicting
+// evidence is a mismatch; only a full operation-level match is verified.
+function receiptFromState() {
+  return {
+    network: RECEIPT.network,
+    cutoffUnix: RECEIPT.cutoffUnix,
+    treasury: RECEIPT.treasury,
+    funding: RECEIPT.funding,
+    rows: RECEIPT.rows.map((r, i) => {
+      const stroops = parseXlmToStroops(state[i].amount);
+      return {
+        id: r.id, label: r.label, recipient: r.recipient,
+        amountStroops: stroops === null ? "invalid" : stroops.toString(),
+        balanceId: r.balanceId, status: state[i].status, claim: r.claim,
+      };
+    }),
+  };
+}
+function verifyEvidence(receipt, fetched) {
+  const problems = [];
+  const missing = (m) => problems.push("missing: " + m);
+  const mismatch = (m) => problems.push(m);
+  if (!fetched.networkPassphrase) missing("network passphrase not fetched");
+  else if (fetched.networkPassphrase !== receipt.network)
+    mismatch("network passphrase mismatch: " + fetched.networkPassphrase);
+  const cutoffStr = String(receipt.cutoffUnix);
+  if (!fetched.funding) missing("funding transaction not fetched");
+  else {
+    const tx = fetched.funding.tx;
+    if (tx.hash !== receipt.funding.hash) mismatch("funding tx hash mismatch");
+    if (tx.successful !== true) mismatch("funding tx not successful");
+    if (tx.ledger !== receipt.funding.ledger) mismatch("funding tx ledger mismatch");
+    if (tx.source_account !== receipt.treasury) mismatch("funding tx source is not the treasury");
+    const ops = fetched.funding.operations.filter((o) => o.type === "create_claimable_balance");
+    if (ops.length !== receipt.rows.length)
+      mismatch("funding create_claimable_balance op count " + ops.length + " != rows " + receipt.rows.length);
+    const used = new Set();
+    for (const row of receipt.rows) {
+      const idx = ops.findIndex((op, i) => !used.has(i) &&
+        (op.claimants || []).some((c) => c.destination === row.recipient && c.predicate && c.predicate.abs_before_epoch === cutoffStr) &&
+        (op.claimants || []).some((c) => c.destination === receipt.treasury && c.predicate && c.predicate.not && c.predicate.not.abs_before_epoch === cutoffStr));
+      if (idx === -1) { mismatch(row.label + ": no funding op matches recipient/cutoff predicates"); continue; }
+      used.add(idx);
+      const op = ops[idx];
+      if (op.source_account !== receipt.treasury) mismatch(row.label + ": funding op source is not the treasury");
+      if (op.asset !== "native") mismatch(row.label + ": funding op asset is not native XLM");
+      const opStroops = parseXlmToStroops(op.amount);
+      if (opStroops === null || opStroops.toString() !== row.amountStroops)
+        mismatch(row.label + ": funding op amount " + op.amount + " XLM does not match receipt amount");
+      if (op.transaction_successful === false) mismatch(row.label + ": funding op not successful");
+    }
+  }
+  for (const row of receipt.rows) {
+    if (row.status === "claimable" || row.status === "unverified") {
+      missing(row.label + " is not closed");
+      continue;
+    }
+    const expected = row.status === "paid" ? row.recipient : receipt.treasury;
+    const entry = fetched.claims[row.claim.hash];
+    if (!entry) { missing(row.label + ": claim transaction not fetched"); continue; }
+    const tx = entry.tx;
+    if (tx.hash !== row.claim.hash) mismatch(row.label + ": claim tx hash mismatch");
+    if (tx.successful !== true) mismatch(row.label + ": claim tx not successful");
+    if (tx.ledger !== row.claim.ledger) mismatch(row.label + ": claim tx ledger mismatch");
+    const created = Math.floor(Date.parse(tx.created_at) / 1000);
+    if (Number.isNaN(created)) mismatch(row.label + ": claim tx created_at unparseable");
+    else if (row.status === "paid" && !(created < receipt.cutoffUnix))
+      mismatch(row.label + ": paid claim ledger time is not before the cutoff");
+    else if (row.status === "recovered" && !(created >= receipt.cutoffUnix))
+      mismatch(row.label + ": recovered claim ledger time is before the cutoff");
+    const op = entry.operations.find((o) => o.type === "claim_claimable_balance" &&
+      o.balance_id === row.balanceId && o.claimant === expected &&
+      o.source_account === expected && o.transaction_successful !== false);
+    if (!op) mismatch(row.label + ": no claim operation matches balance ID + claimant");
+  }
+  const hasMismatch = problems.some((p) => !p.startsWith("missing: "));
+  const hasMissing = problems.some((p) => p.startsWith("missing: "));
+  return { status: hasMismatch ? "mismatch" : hasMissing ? "unverified" : "verified", problems };
+}
+async function fetchJson(url) {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("Horizon answered " + res.status);
+  return res.json();
+}
+async function fetchTxAndOps(hash) {
+  const tx = await fetchJson(horizonTx(hash));
+  const ops = await fetchJson(horizonTx(hash) + "/operations?limit=200");
+  return { tx, operations: (ops._embedded && ops._embedded.records) || [] };
+}
+function setEvidenceBadge(status, detail) {
+  const badge = $("badge-evidence");
+  badge.className = "badge" + (status === "verified" ? "" : status === "mismatch" ? " fail" : " unknown");
+  badge.textContent =
+    status === "verified" ? "Testnet evidence verified" :
+    status === "mismatch" ? "Evidence mismatch" : "Testnet evidence: Unverified";
+  const el = $("evidence-state");
+  el.className = "verify-state" + (status === "verified" ? " good" : status === "mismatch" ? " bad" : "");
+  el.textContent = detail;
+}
+function resetEvidence() {
+  setEvidenceBadge("unverified", "Receipt edited — evidence is Unverified until checked on Horizon again.");
+}
+async function checkAllEvidence() {
+  setEvidenceBadge("unverified", "Asking Horizon for funding and claim operations…");
+  const receipt = receiptFromState();
+  const fetched = { networkPassphrase: null, funding: null, claims: {} };
+  try {
+    const root = await fetchJson(RECEIPT.horizonUrl + "/");
+    fetched.networkPassphrase = root.network_passphrase || null;
+  } catch (err) { /* stays missing -> Unverified */ }
+  try { fetched.funding = await fetchTxAndOps(receipt.funding.hash); } catch (err) { /* missing */ }
+  for (const row of receipt.rows) {
+    try { fetched.claims[row.claim.hash] = await fetchTxAndOps(row.claim.hash); }
+    catch (err) { fetched.claims[row.claim.hash] = null; }
+  }
+  const result = verifyEvidence(receipt, fetched);
+  if (result.status === "verified") {
+    setEvidenceBadge("verified", "Horizon operations match this receipt: network, balance IDs, claimants, amounts, ledger times vs cutoff.");
+  } else {
+    setEvidenceBadge(result.status,
+      (result.status === "mismatch" ? "Evidence mismatch: " : "Unverified: ") + result.problems.join(" "));
+  }
+  return result;
+}
+async function checkOnHorizon(hash) {
+  const el = $("verify-" + hash);
+  el.className = "verify-state";
+  el.textContent = "Asking Horizon…";
+  const result = await checkAllEvidence();
+  const row = RECEIPT.rows.find((r) => r.claim.hash === hash);
+  const relevant = result.problems.filter((p) =>
+    hash === RECEIPT.funding.hash ? /funding|network/.test(p) : row && p.includes(row.label));
+  if (result.status === "verified") {
+    el.className = "verify-state good";
+    el.textContent = "Horizon: operations match this receipt";
+  } else if (relevant.length) {
+    el.className = "verify-state bad";
+    el.textContent = (result.status === "mismatch" ? "Mismatch: " : "Unverified: ") + relevant.join(" ");
+  } else {
+    el.className = "verify-state";
+    el.textContent = "This transaction matches; other evidence is " + result.status;
+  }
+}
+
+$("reset").addEventListener("click", () => {
+  state = RECEIPT.rows.map((r) => ({ amount: r.amount, status: r.status }));
+  renderRows();
+  renderTotals();
+  setEvidenceBadge("unverified", "Not checked yet — evidence is Unverified until Horizon confirms it.");
+});
+$("check-all").addEventListener("click", checkAllEvidence);
+$("tamper").addEventListener("click", () => {
+  state[0].amount = "14";
+  renderRows();
+  renderTotals();
+  resetEvidence();
+});
+
+renderRows();
+renderTimeline();
+renderFacts();
+renderTotals();
+if (location.hash === "#tamper") $("tamper").click();
+if (location.hash === "#verify") checkAllEvidence();
+</script>
+</body>
+</html>

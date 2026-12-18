@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#ffffff"/>
+<text x="70" y="105" font-family="system-ui,sans-serif" font-size="54" font-weight="700" fill="#111827">Claim Close</text>
+<text x="70" y="160" font-family="system-ui,sans-serif" font-size="28" fill="#6b7280">Batch payouts on Stellar claimable balances</text>
+<text x="70" y="280" font-family="system-ui,sans-serif" font-size="30" font-weight="600" fill="#6b7280">Funded</text>
+<text x="70" y="355" font-family="system-ui,sans-serif" font-size="84" font-weight="720" fill="#111827">25 XLM</text>
+<text x="480" y="280" font-family="system-ui,sans-serif" font-size="30" font-weight="600" fill="#6b7280">Paid</text>
+<text x="480" y="355" font-family="system-ui,sans-serif" font-size="84" font-weight="720" fill="#16a34a">15 XLM</text>
+<text x="860" y="280" font-family="system-ui,sans-serif" font-size="30" font-weight="600" fill="#6b7280">Recovered</text>
+<text x="860" y="355" font-family="system-ui,sans-serif" font-size="84" font-weight="720" fill="#b45309">10 XLM</text>
+<rect x="70" y="420" width="1060" height="54" rx="10" fill="#e5e7eb"/>
+<rect x="70" y="420" width="636" height="54" rx="10" fill="#16a34a"/>
+<rect x="706" y="420" width="424" height="54" fill="#d9b84a"/>
+<text x="70" y="540" font-family="system-ui,sans-serif" font-size="28" fill="#374151">25 = 15 paid + 10 recovered · fees separate · per-row Horizon receipts</text>
+</svg>

@@ -6,9 +6,11 @@
   "description": "Expiring batch payouts on Stellar claimable balances, with a verified closeout receipt.",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
-    "demo": "node src/server.mjs",
+    "demo": "node scripts/demo.mjs",
     "replay": "node scripts/replay.mjs",
-    "test": "node --test test/receipt.test.mjs"
+    "negative": "node scripts/negative.mjs",
+    "verify": "node scripts/verify.mjs",
+    "test": "node --test test/receipt.test.mjs test/view-model.test.mjs test/demo.test.mjs test/evidence.test.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

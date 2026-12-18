@@ -116,7 +116,20 @@ export function buildReceipt({
     rows: outRows,
     totals,
     totalsXlm,
-    reconciled,
+    // Two different claims, kept separate on purpose:
+    // booksBalance = the receipt's own arithmetic closes (funded = paid +
+    // recovered, nothing outstanding). It says nothing about the chain.
+    // evidence.status = whether funding/claim operations were fetched from
+    // Horizon and bound to this receipt (src/evidence.mjs). A fresh receipt
+    // is always "unverified" until that check actually runs.
+    booksBalance: reconciled,
+    reconciled, // deprecated alias of booksBalance, kept for old readers
+    evidence: {
+      status: "unverified",
+      problems: ["missing: not checked against Horizon yet (run npm run verify)"],
+    },
+    feesNote:
+      "calculated demo fee, including setup (BASE_FEE x operations, incl. account creation); reported separately from principal",
     rejectedClaims,
   };
 }
@@ -153,6 +166,14 @@ export function verifyReceipt(receipt) {
   const expectedReconciled = Boolean(receipt.funding) && outstanding === 0n && funded === paid + recovered;
   if (receipt.reconciled !== expectedReconciled) {
     problems.push('reconciled flag inconsistent with totals');
+  }
+  if (receipt.booksBalance !== undefined && receipt.booksBalance !== expectedReconciled) {
+    problems.push('booksBalance flag inconsistent with totals');
+  }
+  // Arithmetic verification must never assert on-chain evidence: a receipt
+  // claiming evidence "verified" without a checker record is inconsistent.
+  if (receipt.evidence?.status === 'verified' && !receipt.evidence.checkedAt) {
+    problems.push('evidence claims verified without checkedAt record');
   }
 
   if (outstanding !== 0n && receipt.reconciled === true) {
